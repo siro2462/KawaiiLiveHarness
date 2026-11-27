@@ -1,0 +1,260 @@
+{
+  "date_jst": "2026-11-27",
+  "inputs": {
+    "topics": 14,
+    "calls": 25,
+    "attributes": 85,
+    "evidence_anchors": 256,
+    "per_case_tuning_calls": 12,
+    "confirmation_calls": 13
+  },
+  "generation": {
+    "model_role": "Luna agent surrogate",
+    "conditions": 3,
+    "outputs": 75,
+    "isolated_probes": 2,
+    "calls_per_condition": 25
+  },
+  "technical": {
+    "gates": {
+      "baseline": 0,
+      "v1": 0,
+      "v2": 1
+    },
+    "isolated_probes_passed": 2,
+    "cross_call_memory_errors_in_v2": 1,
+    "verified_comparison_items": 320
+  },
+  "ratings": {
+    "designer_ai": {
+      "baseline": {
+        "all": {
+          "preserved": 68,
+          "partial": 13,
+          "calls": 25,
+          "flow_points": 39,
+          "delivery_points": 35,
+          "unsupported_findings": 5,
+          "calls_with_unsupported": 4,
+          "repetitions": 2,
+          "calls_with_repetition": 2,
+          "drift": 3,
+          "absent": 1
+        },
+        "development": {
+          "preserved": 30,
+          "partial": 8,
+          "calls": 12,
+          "flow_points": 16,
+          "delivery_points": 16,
+          "unsupported_findings": 3,
+          "calls_with_unsupported": 2,
+          "repetitions": 0,
+          "calls_with_repetition": 0,
+          "drift": 2,
+          "absent": 1
+        },
+        "confirmation": {
+          "partial": 5,
+          "preserved": 38,
+          "drift": 1,
+          "calls": 13,
+          "flow_points": 23,
+          "delivery_points": 19,
+          "unsupported_findings": 2,
+          "calls_with_unsupported": 2,
+          "repetitions": 2,
+          "calls_with_repetition": 2
+        }
+      },
+      "v1": {
+        "all": {
+          "preserved": 73,
+          "calls": 25,
+          "flow_points": 42,
+          "delivery_points": 35,
+          "unsupported_findings": 5,
+          "calls_with_unsupported": 4,
+          "repetitions": 1,
+          "calls_with_repetition": 1,
+          "partial": 12
+        },
+        "development": {
+          "preserved": 33,
+          "calls": 12,
+          "flow_points": 17,
+          "delivery_points": 16,
+          "unsupported_findings": 1,
+          "calls_with_unsupported": 1,
+          "repetitions": 0,
+          "calls_with_repetition": 0,
+          "partial": 8
+        },
+        "confirmation": {
+          "preserved": 40,
+          "calls": 13,
+          "flow_points": 25,
+          "delivery_points": 19,
+          "unsupported_findings": 4,
+          "calls_with_unsupported": 3,
+          "repetitions": 1,
+          "calls_with_repetition": 1,
+          "partial": 4
+        }
+      },
+      "v2": {
+        "all": {
+          "preserved": 75,
+          "calls": 25,
+          "flow_points": 44,
+          "delivery_points": 44,
+          "unsupported_findings": 3,
+          "calls_with_unsupported": 3,
+          "repetitions": 1,
+          "calls_with_repetition": 1,
+          "partial": 7,
+          "drift": 1,
+          "absent": 2
+        },
+        "development": {
+          "preserved": 33,
+          "calls": 12,
+          "flow_points": 20,
+          "delivery_points": 21,
+          "unsupported_findings": 1,
+          "calls_with_unsupported": 1,
+          "repetitions": 1,
+          "calls_with_repetition": 1,
+          "partial": 5,
+          "drift": 1,
+          "absent": 2
+        },
+        "confirmation": {
+          "preserved": 42,
+          "partial": 2,
+          "calls": 13,
+          "flow_points": 24,
+          "delivery_points": 23,
+          "unsupported_findings": 2,
+          "calls_with_unsupported": 2,
+          "repetitions": 0,
+          "calls_with_repetition": 0
+        }
+      }
+    },
+    "independent_luna": {
+      "baseline": {
+        "all": {
+          "preserved": 84,
+          "partial": 1,
+          "calls": 25,
+          "flow_points": 50,
+          "delivery_points": 50,
+          "unsupported_findings": 4,
+          "calls_with_unsupported": 4,
+          "repetitions": 0,
+          "calls_with_repetition": 0
+        },
+        "development": {
+          "preserved": 40,
+          "partial": 1,
+          "calls": 12,
+          "flow_points": 24,
+          "delivery_points": 24,
+          "unsupported_findings": 2,
+          "calls_with_unsupported": 2,
+          "repetitions": 0,
+          "calls_with_repetition": 0
+        },
+        "confirmation": {
+          "preserved": 44,
+          "calls": 13,
+          "flow_points": 26,
+          "delivery_points": 26,
+          "unsupported_findings": 2,
+          "calls_with_unsupported": 2,
+          "repetitions": 0,
+          "calls_with_repetition": 0
+        }
+      },
+      "v1": {
+        "all": {
+          "preserved": 84,
+          "calls": 25,
+          "flow_points": 50,
+          "delivery_points": 49,
+          "unsupported_findings": 8,
+          "calls_with_unsupported": 6,
+          "repetitions": 0,
+          "calls_with_repetition": 0,
+          "partial": 1
+        },
+        "development": {
+          "preserved": 40,
+          "calls": 12,
+          "flow_points": 24,
+          "delivery_points": 24,
+          "unsupported_findings": 3,
+          "calls_with_unsupported": 3,
+          "repetitions": 0,
+          "calls_with_repetition": 0,
+          "partial": 1
+        },
+        "confirmation": {
+          "preserved": 44,
+          "calls": 13,
+          "flow_points": 26,
+          "delivery_points": 25,
+          "unsupported_findings": 5,
+          "calls_with_unsupported": 3,
+          "repetitions": 0,
+          "calls_with_repetition": 0
+        }
+      },
+      "v2": {
+        "all": {
+          "preserved": 81,
+          "calls": 25,
+          "flow_points": 48,
+          "delivery_points": 49,
+          "unsupported_findings": 3,
+          "calls_with_unsupported": 3,
+          "repetitions": 1,
+          "calls_with_repetition": 1,
+          "partial": 1,
+          "drift": 1,
+          "absent": 2
+        },
+        "development": {
+          "preserved": 37,
+          "calls": 12,
+          "flow_points": 22,
+          "delivery_points": 23,
+          "unsupported_findings": 3,
+          "calls_with_unsupported": 3,
+          "repetitions": 0,
+          "calls_with_repetition": 0,
+          "partial": 1,
+          "drift": 1,
+          "absent": 2
+        },
+        "confirmation": {
+          "preserved": 44,
+          "calls": 13,
+          "flow_points": 26,
+          "delivery_points": 26,
+          "unsupported_findings": 0,
+          "calls_with_unsupported": 0,
+          "repetitions": 1,
+          "calls_with_repetition": 1
+        }
+      }
+    },
+    "human_raters": 0
+  },
+  "status": {
+    "bulk_v2": "hold",
+    "single_call": "2-case probe passed",
+    "adoption": "research only"
+  }
+}
