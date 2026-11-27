@@ -1,0 +1,41 @@
+{
+  "cases": 6,
+  "tuned_cases": 5,
+  "general_instruction_cases": 1,
+  "attributes_per_arm": 24,
+  "full_comparison_outputs": 18,
+  "separate_focused_outputs": 2,
+  "transcript_lines_verified": 67,
+  "blind_luna_metrics": {
+    "control": {
+      "development_points": 17,
+      "confirmation_points": 4,
+      "preserved_attributes": 23,
+      "partial_attributes": 1,
+      "changed_attributes": 0,
+      "missing_attributes": 0,
+      "unsupported_findings": 0
+    },
+    "live": {
+      "development_points": 16,
+      "confirmation_points": 4,
+      "preserved_attributes": 23,
+      "partial_attributes": 1,
+      "changed_attributes": 0,
+      "missing_attributes": 0,
+      "unsupported_findings": 0
+    },
+    "staged": {
+      "development_points": 17,
+      "confirmation_points": 4,
+      "preserved_attributes": 24,
+      "partial_attributes": 0,
+      "changed_attributes": 0,
+      "missing_attributes": 0,
+      "unsupported_findings": 1
+    }
+  },
+  "human_ratings": 0,
+  "audio_assessed": false,
+  "adoption": "hold"
+}
