@@ -1,0 +1,33 @@
+{
+  "development_cases": 6,
+  "criteria_per_case": 2,
+  "unchanged_memory_attributes_per_current_condition": 24,
+  "movement_points": {
+    "historical_control": 6.5,
+    "historical_random_fewshot": 7,
+    "ordered_attributes": 9.5,
+    "ordered_attributes_and_tailored_examples": 9,
+    "maximum": 12
+  },
+  "localized": {
+    "selected_cases": 3,
+    "saved_generations": 5,
+    "substitutions_used": 4,
+    "before": 4,
+    "after": 5.5,
+    "maximum": 6
+  },
+  "different_interval_same_reference": {
+    "cases": 1,
+    "control": 2,
+    "generic_examples": 2,
+    "maximum": 2
+  },
+  "new_full_generations": 14,
+  "historical_full_generations": 12,
+  "source_lines_verified": 77,
+  "independent_validation_reviewers": 0,
+  "human_ratings": 0,
+  "audio_assessed": false,
+  "adoption": "hold"
+}
