@@ -1,0 +1,25 @@
+{
+  "cases": 6,
+  "source_atoms": 24,
+  "new_bodies": 12,
+  "source_lines_verified": 67,
+  "delivery_points": {
+    "detailed": 9,
+    "loose": 7.5,
+    "maximum": 12
+  },
+  "conversation_points": {
+    "detailed": 4.5,
+    "loose": 4,
+    "maximum": 6
+  },
+  "scope_leak_cases": {
+    "detailed": 1,
+    "loose": 1
+  },
+  "generations_per_case_per_condition": 1,
+  "blind_judging": false,
+  "human_ratings": 0,
+  "audio_assessed": false,
+  "adoption": "hold"
+}
