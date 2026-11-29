@@ -1,0 +1,49 @@
+{
+  "scenes": 3,
+  "initial_response_versions": 8,
+  "followup_response_versions": 1,
+  "total_generation_calls": 11,
+  "committed_fragments_forwarded": 2,
+  "verified_reference_lines": 5,
+  "verified_common_leads": 3,
+  "masked_ai_judges": 2,
+  "duration_scores": {
+    "single": [
+      1,
+      1
+    ],
+    "permissive": [
+      2,
+      2
+    ],
+    "staged": [
+      2,
+      2
+    ],
+    "reference": [
+      2,
+      2
+    ]
+  },
+  "decision_scores": {
+    "single": [
+      1,
+      1
+    ],
+    "permissive": [
+      2,
+      2
+    ],
+    "staged": [
+      1,
+      1
+    ],
+    "reference": [
+      1,
+      1
+    ]
+  },
+  "human_ratings": 0,
+  "audio_assessed": false,
+  "adoption": "hold"
+}
