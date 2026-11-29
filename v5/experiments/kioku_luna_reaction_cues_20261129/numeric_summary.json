@@ -1,0 +1,41 @@
+{
+  "scenes": 3,
+  "primary_scenes": 2,
+  "quiet_comparison_scenes": 1,
+  "new_bodies": 9,
+  "verified_input_packets": 9,
+  "verified_source_lines": 5,
+  "verified_common_prefixes": 3,
+  "samples_per_scene_condition": 1,
+  "primary_delivery_points": {
+    "baseline": 1,
+    "reaction_cue": 1,
+    "reaction_with_openings": 1.5,
+    "maximum": 2
+  },
+  "quiet_delivery_points": {
+    "baseline": 1,
+    "reaction_cue": 1,
+    "reaction_with_openings": 1,
+    "maximum": 1
+  },
+  "opening_candidates_used": {
+    "reaction_with_openings": 3,
+    "eligible": 3
+  },
+  "base_fact_cases": {
+    "baseline": 3,
+    "reaction_cue": 3,
+    "reaction_with_openings": 3
+  },
+  "unsupported_intention_cases": {
+    "baseline": 0,
+    "reaction_cue": 1,
+    "reaction_with_openings": 0
+  },
+  "reported_generation_retries": 0,
+  "blind_judging": false,
+  "human_ratings": 0,
+  "audio_assessed": false,
+  "adoption": "hold"
+}
