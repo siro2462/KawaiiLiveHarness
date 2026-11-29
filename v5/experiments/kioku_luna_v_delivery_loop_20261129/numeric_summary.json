@@ -1,0 +1,28 @@
+{
+  "scenes": 8,
+  "generated_bodies": 26,
+  "source_lines_verified": 15,
+  "shared_leads_verified": 8,
+  "frozen_inputs": 30,
+  "initial_screen_bodies": 8,
+  "initial_transfer_bodies": 4,
+  "exploratory_bodies_including_edits": 10,
+  "prospective_revised_candidate_bodies": 4,
+  "masked_ai_judgments": 6,
+  "initial_candidate_cases_at_least_reference_by_both": {
+    "passed": 0,
+    "total": 2
+  },
+  "revised_prospective_cases_at_least_reference_by_both": {
+    "passed": 1,
+    "total": 2
+  },
+  "late_recall_new_cases_at_least_reference_by_both": {
+    "passed": 0,
+    "total": 1
+  },
+  "revised_candidate_text_parity_gate": false,
+  "human_ratings": 0,
+  "audio_assessed": false,
+  "adoption": "hold"
+}
