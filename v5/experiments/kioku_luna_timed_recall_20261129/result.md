@@ -1,0 +1,7 @@
+# Luna experiment with staged access to memory
+
+Three scenes from one stream were used in a paired test. Each condition produced two short utterances per scene. The instruction, preceding speech and source facts were held constant. The first utterance could see either both facts or only the immediate fact. The second could see both facts and that condition's actual first utterance. Each scene-condition pair used a fresh instance of the same speech model. Source transcript wording was excluded from generation inputs.
+
+Early mentions of the second fact fell from two scenes to zero. Both conditions covered the intended facts across the two utterances. Staging made a prior choice more audible as a decision. Delivery of the physical transition remained explanatory in both conditions. A quieter comparison showed repetition in both conditions and a repeated setup in the staged condition. Both conditions added evaluative interpretation in the decision scene. The experiment supports keeping the timing control available for further testing, with no adoption as a general solution for expressive delivery.
+
+The reviewer knew the conditions. There was one sample pair per scene and condition, from one stream. Human ratings and audio evaluations were not performed. The comparison verified all 12 generated bodies and seven matching source lines. The current research question is whether grounded descriptions of the transition itself improve the first utterance with exposure timing held constant.

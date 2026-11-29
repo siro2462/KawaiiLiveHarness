@@ -1,0 +1,34 @@
+{
+  "scenes": 3,
+  "primary_scenes": 2,
+  "quiet_comparison_scenes": 1,
+  "independent_pairs": 6,
+  "new_bodies": 12,
+  "verified_effective_inputs": 12,
+  "source_lines_verified": 7,
+  "common_prefixes_verified": 3,
+  "early_second_fact_cases": {
+    "both_initially": 2,
+    "staged": 0
+  },
+  "complete_intended_fact_cases": {
+    "both_initially": 3,
+    "staged": 3
+  },
+  "primary_delivery_points": {
+    "both_initially": 1,
+    "staged": 1.5,
+    "maximum": 2
+  },
+  "quiet_delivery_points": {
+    "both_initially": 1,
+    "staged": 0.5,
+    "maximum": 1
+  },
+  "pairs_per_scene_per_condition": 1,
+  "generated_body_retries": 0,
+  "blind_judging": false,
+  "human_ratings": 0,
+  "audio_assessed": false,
+  "adoption": "hold"
+}
