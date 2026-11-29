@@ -1,0 +1,34 @@
+{
+  "scenes": 4,
+  "total_bodies": 13,
+  "controlled_bodies": 6,
+  "exploratory_bodies": 7,
+  "source_lines_verified": 7,
+  "prior_bodies_verified": 4,
+  "exact_prior_deletions": 1,
+  "reference_order_cases": {
+    "baseline": 0,
+    "explicit_order": 3,
+    "total": 3
+  },
+  "prospective_transfer_at_least_reference_by_both": {
+    "passed": 1,
+    "total": 2
+  },
+  "sequence_only_observed_cases": {
+    "order_restored": 1,
+    "total": 1
+  },
+  "targeted_uncertainty_scope_recovered": {
+    "recovered": 2,
+    "total": 2
+  },
+  "targeted_at_least_reference_by_both": {
+    "passed": 0,
+    "total": 2
+  },
+  "masked_evaluations": 6,
+  "human_ratings": 0,
+  "audio_assessed": false,
+  "adoption": "hold"
+}
