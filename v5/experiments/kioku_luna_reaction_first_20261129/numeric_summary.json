@@ -1,0 +1,35 @@
+{
+  "scenes": 3,
+  "comparative_bodies": 6,
+  "exploratory_bodies": 3,
+  "verified_generated_bodies": 9,
+  "verified_input_packets": 9,
+  "verified_source_lines": 5,
+  "primary_delivery": {
+    "baseline": 1,
+    "brief_instruction": 1,
+    "exploratory_two_parts": 1.5,
+    "maximum": 2
+  },
+  "quiet_delivery": {
+    "baseline": 1,
+    "brief_instruction": 1,
+    "exploratory_two_parts": 1,
+    "maximum": 1
+  },
+  "first_unit_physical_transition": {
+    "baseline": 0,
+    "brief_instruction": 0,
+    "exploratory_two_parts": 0
+  },
+  "first_unit_decision": {
+    "baseline": 0,
+    "brief_instruction": 0,
+    "exploratory_two_parts": 1
+  },
+  "reported_regenerations": 0,
+  "blind_judging": false,
+  "human_ratings": 0,
+  "audio_assessed": false,
+  "adoption": "hold"
+}
