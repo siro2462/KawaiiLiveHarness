@@ -1,0 +1,24 @@
+{
+  "scenes": 4,
+  "response_chains": 14,
+  "generation_calls": 18,
+  "forwarded_actual_first_outputs": 4,
+  "original_lines_verified": 9,
+  "common_previous_verified": 4,
+  "masked_ai_raters": 2,
+  "initial_wish_preserved_on_transfer": {
+    "single": false,
+    "full_memory_staged": true,
+    "delayed_memory_staged": true
+  },
+  "later_information_omitted_in_reaction_cases": {
+    "single": 0,
+    "short_all_memory": 2,
+    "short_masked": 2,
+    "total": 2
+  },
+  "additional_compact_memory_calls": 2,
+  "audio_assessed": false,
+  "human_ratings": 0,
+  "adoption": "hold"
+}
