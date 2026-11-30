@@ -1,0 +1,19 @@
+{
+  "scenes": 3,
+  "completed_sessions": 8,
+  "committed_model_replies": 10,
+  "technical_rejections": 0,
+  "reference_lines": 6,
+  "verified_html_text_blocks": 16,
+  "fully_highlighted_text_blocks": 13,
+  "masked_ai_reviewers": 2,
+  "human_reviewers": 0,
+  "audio_evaluations": 0,
+  "legacy_sessions_replayed": 7,
+  "cpu_tests_passed": 44,
+  "one_call_cases": 3,
+  "staged_cases": 2,
+  "staged_pivot_improved_consensus": 1,
+  "local_substantive_repairs_confirmed": 0,
+  "adopted": false
+}

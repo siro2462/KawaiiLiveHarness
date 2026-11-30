@@ -6,7 +6,7 @@ from pathlib import Path
 import sqlite3
 from urllib.parse import quote
 
-from .plan import MOVES, request_groups
+from .plan import MOVES, ORAL_CUES, request_groups
 
 RULES = (
     "配信中の話す言葉だけ。下の運びを、一人がいま思い出しながらしゃべるひと続きの声にする。"
@@ -15,6 +15,26 @@ RULES = (
     "記憶の確かさや時点を保ち、本文中にIDや注釈を読まず、続きが伝わったらそこで切る。"
 )
 PLAIN_RULES = "配信で、知っていることを自然な口語で話す。事実と確かさを保って話す言葉だけを出す。"
+EXPERIENCE_RULES = (
+    "聞き手は直前までの話を聞いている。自分がその場に戻ったとき、今ひと言目に出る声から続けて。"
+    "自分の体験は自分を主語にして話し、伝聞は誰から何を聞いた話かを保つ。"
+    "変化を見たり聞いたりした場面では、感じた変化を最初の短い声に乗せる。"
+    "同じ一瞬の原因と結果は、必要なものが一息で伝わる形にまとめてよい。"
+    "思い出しかけた候補は、その次に思い直した箇所とつなげる。"
+    "境界は話を作るときの制約。話した出来事のうち、本人が本当に迷っていたことは記憶の中にある。"
+    "場面の時点・確かさと必要な具体を保ち、話す言葉だけ。"
+)
+LIVE_RESTART_RULES = (
+    "口の動きが指定された箇所では、その場で口から出た短い声や言いかけを、先に実際の本文へ出す。"
+    "次に来る語を決める前に口が動く一拍なので、文を整えるときに消さない。"
+    "言い直した後は、その内容を同じ意味の完成文でもう一度説明せず、続きを話す。"
+    "口の動きが指定されていない箇所は、普段の調子で進める。"
+)
+ACTOR_NOTES = {
+    "speaker": "しゃべっている自分が経験したこと",
+    "reported": "自分が別の人について聞いたこと",
+    "unspecified": "誰が経験したかは省略されている",
+}
 SCHEMA = """
 CREATE TABLE state (id INTEGER PRIMARY KEY CHECK (id=1), plan TEXT NOT NULL);
 CREATE TABLE turns (
@@ -82,10 +102,29 @@ def _make_request(plan, groups, turns):
             material[key] = {k: data[k] for k in ("text", "status", "qualifiers") if k in data}
     committed = [{"text": a["text"], "moves": p["move_ids"]}
                  for p, a in turns]
-    uses_moves = plan.get("delivery", "reference") == "reference"
+    policy = plan.get("delivery", "reference")
+    uses_moves = policy != "plain"
+    task = RULES if uses_moves else PLAIN_RULES
+    if policy in {"experience-v1", "live-restart-v1"}:
+        task = EXPERIENCE_RULES
+        for key, value in material.items():
+            data = plan["facts"][key]
+            value["perspective"] = ACTOR_NOTES[data.get("standpoint", "unspecified")]
+            if "time" in data:
+                value["time"] = data["time"]
+            if "foreground" in data:
+                value["put_in_the_first_beat"] = data["foreground"]
+    if policy == "live-restart-v1":
+        for beat, move in zip(groups[seq], moves, strict=True):
+            if "oral" in beat:
+                move["oral_cue"] = ORAL_CUES[beat["oral"]]
+        if any("oral_cue" in move for move in moves):
+            task += LIVE_RESTART_RULES
+            if not material:
+                task += "この回は口を開く短い一拍だけで止める。出来事の具体や理由は次の回に続く。"
     packet = {
         "episode": plan["id"], "turn": seq + 1, "move_ids": beat_ids,
-        "task": RULES if uses_moves else PLAIN_RULES, "spoken_before": plan.get("previous", []), "committed": committed,
+        "task": task, "spoken_before": plan.get("previous", []), "committed": committed,
         "scene": plan.get("scene"),
         "moves": moves if uses_moves else [], "memory": material, "boundaries": plan.get("boundaries", []),
         "reply_format": {

@@ -16,7 +16,16 @@ MOVES = {
     "reflect": "何をどう感じたり考えたりしたかを話す。",
 }
 FACT_STATUSES = {"stated", "qualified", "provisional"}
-BEAT_FIELDS = {"id", "move", "facts", "after", "split_before"}
+STANDPOINTS = {"speaker", "reported", "unspecified"}
+DELIVERIES = ("reference", "plain", "experience-v1", "live-restart-v1")
+ORAL_CUES = {
+    "reentry": "直前の話を受けて口を開く短い声を先に出す。言い出しが一度つっかえても残し、そのまま次の場面へ。",
+    "search": "記憶を探すごく短い声が出てから、思い出せた具体を口にする。探している理由の説明は省く。",
+    "restart": "反応が先に漏れて、何に反応したのか口にしかける。同じ箇所で、いま出た言いかけを具体的な言葉で言い直す。",
+    "pickup": "直前に自分が実際に出した一拍のすぐ後ろから続ける。すでに出たつなぎや反応は繰り返さず、次の具体が口に出た形で話す。",
+}
+FACT_FIELDS = {"text", "status", "qualifiers", "anchors", "provenance", "standpoint", "time", "foreground"}
+BEAT_FIELDS = {"id", "move", "facts", "after", "split_before", "oral"}
 PLAN_FIELDS = {"schema", "id", "title", "previous", "boundaries", "facts", "beats", "provenance", "scene", "delivery"}
 
 
@@ -39,7 +48,7 @@ def validate_plan(plan):
         raise ValueError("Unknown speech plan schema or field")
     _text(plan.get("id"), "episode ID")
     _text(plan.get("title"), "title")
-    if plan.get("delivery", "reference") not in ("reference", "plain"):
+    if plan.get("delivery", "reference") not in DELIVERIES:
         raise ValueError("Unknown delivery policy")
     _texts(plan.get("previous", []), "previous")
     _texts(plan.get("boundaries", []), "boundaries")
@@ -48,13 +57,18 @@ def validate_plan(plan):
         raise ValueError("At least one grounded fact is required")
     for key, fact in facts.items():
         _text(key, "fact ID")
-        if not isinstance(fact, dict) or set(fact) - {"text", "status", "qualifiers", "anchors", "provenance"}:
+        if not isinstance(fact, dict) or set(fact) - FACT_FIELDS:
             raise ValueError(f"Unknown fact fields for {key}")
         _text(fact.get("text"), key)
         if _text(fact.get("status"), "certainty") not in FACT_STATUSES:
             raise ValueError(f"Unknown certainty for {key}")
         _texts(fact.get("qualifiers", []), "qualifiers")
         _texts(fact.get("anchors", []), "anchor alternatives")
+        if _text(fact.get("standpoint", "unspecified"), "standpoint") not in STANDPOINTS:
+            raise ValueError(f"Unknown standpoint for {key}")
+        for field in ("time", "foreground"):
+            if field in fact:
+                _text(fact[field], field)
 
     beats = plan.get("beats")
     if not isinstance(beats, list) or not beats:
@@ -67,12 +81,16 @@ def validate_plan(plan):
         move = _text(beat.get("move"), "move")
         if key in seen or move not in MOVES:
             raise ValueError(f"Duplicate beat or unknown move at {key}")
+        if "oral" in beat and _text(beat["oral"], "oral cue") not in ORAL_CUES:
+            raise ValueError(f"Unknown oral cue at {key}")
         ids = _texts(beat.get("facts", []), "beat facts")
         after, split = beat.get("after"), beat.get("split_before", False)
         if type(split) is not bool or (after is not None and (not isinstance(after, str) or after not in seen)):
             raise ValueError(f"Forward reference or invalid boundary at {key}")
         if split and after is None:
             raise ValueError(f"An actual-speech boundary requires a reference at {key}")
+        if beat.get("oral") == "pickup" and not split:
+            raise ValueError(f"A pickup requires an actual-speech boundary at {key}")
         if len(set(ids)) != len(ids) or not set(ids) <= set(facts):
             raise ValueError(f"Duplicate or unknown facts at {key}")
         if not ids and move != "open":
@@ -111,7 +129,7 @@ def request_groups(plan):
 
 def compile_reference(memory, reference):
     """Check annotation spans, then project only the move types and grounded IDs."""
-    if not isinstance(memory, dict) or "beats" in memory:
+    if not isinstance(memory, dict) or "beats" in memory or not isinstance(reference, dict):
         raise ValueError("Expected a memory plan without beats")
     source = _text(reference.get("text"), "reference")
     spans = reference.get("spans")

@@ -79,6 +79,85 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "provisional"):
             request_groups(plan)
 
+    def test_experience_metadata_does_not_change_legacy_requests(self):
+        baseline = memory()
+        annotated = deepcopy(baseline)
+        annotated["facts"]["guess"].update({
+            "standpoint": "speaker", "time": "その日の夕方", "foreground": "入口かと思った瞬間",
+        })
+        annotated["facts"]["repair"]["standpoint"] = "reported"
+        for delivery in ("plain", "reference"):
+            one = self.dir / (delivery + "_old.sqlite")
+            two = self.dir / (delivery + "_new.sqlite")
+            session.init(one, compile_reference(baseline | {"delivery": delivery}, source()))
+            session.init(two, compile_reference(annotated | {"delivery": delivery}, source()))
+            self.assertEqual(session.request(one), session.request(two))
+
+        plan = compile_reference(annotated | {"delivery": "experience-v1"}, source())
+        session.init(self.db, plan)
+        one = session.request(self.db)
+        self.assertEqual(one["memory"]["guess"]["perspective"], session.ACTOR_NOTES["speaker"])
+        self.assertEqual(one["memory"]["guess"]["time"], "その日の夕方")
+        self.assertEqual(one["memory"]["guess"]["put_in_the_first_beat"], "入口かと思った瞬間")
+        part = "え、入口だったかな。"
+        session.submit(self.db, reply(one, part, ["guess"]))
+        two = session.request(self.db)
+        self.assertEqual(two["committed"], [{"text": part, "moves": ["g"]}])
+        self.assertEqual(two["memory"]["repair"]["perspective"], session.ACTOR_NOTES["reported"])
+        self.assertEqual(set(two["memory"]), {"repair"})
+
+    def test_oral_cue_stays_with_its_move_and_preserves_actual_history(self):
+        annotated = source()
+        annotated["spans"][-1]["oral"] = "restart"
+        plain = compile_reference(memory() | {"delivery": "experience-v1"}, annotated)
+        live = compile_reference(memory() | {"delivery": "live-restart-v1"}, annotated)
+        control = self.dir / "without oral.sqlite"
+        session.init(control, plain)
+        session.init(self.db, live)
+        first = session.request(self.db)
+        self.assertEqual(first, session.request(control))
+        emitted = "え、入口の、あー。"
+        session.submit(self.db, reply(first, emitted, ["guess"]))
+        session.submit(control, reply(first, emitted, ["guess"]))
+        second = session.request(self.db)
+        self.assertEqual(second["moves"][0]["id"], "r")
+        self.assertIn("oral_cue", second["moves"][0])
+        self.assertNotIn("oral_cue", session.request(control)["moves"][0])
+        self.assertEqual(second["committed"][0]["text"], emitted)
+        self.assertEqual(second["memory"], session.request(control)["memory"])
+
+    def test_fact_free_onset_and_pickup_use_actual_committed_words(self):
+        plan = {"schema": "spoken-turn-v1", "id": "test", "title": "変化に気づく",
+                "delivery": "live-restart-v1", "previous": ["電気消えてたよね。"],
+                "facts": {"light": {"text": "明るくなった", "status": "stated"}},
+                "beats": [{"id": "start", "move": "open", "oral": "reentry", "facts": []},
+                          {"id": "light", "move": "react", "oral": "pickup", "after": "start",
+                           "split_before": True, "facts": ["light"]}]}
+        session.init(self.db, plan)
+        first = session.request(self.db)
+        self.assertEqual(first["memory"], {})
+        self.assertIn("この回は口を開く短い一拍だけで止める", first["task"])
+        part = "あ、そうそう……"
+        session.submit(self.db, reply(first, part, []))
+        second = session.request(self.db)
+        self.assertEqual(second["committed"], [{"text": part, "moves": ["start"]}])
+        self.assertEqual(set(second["memory"]), {"light"})
+        self.assertIn("oral_cue", second["moves"][0])
+        plan["beats"][1].pop("split_before")
+        with self.assertRaisesRegex(ValueError, "pickup requires"):
+            request_groups(plan)
+
+    def test_invalid_standpoint_time_and_oral_cue(self):
+        for field, value in (("standpoint", "narrator"), ("time", " "), ("foreground", [])):
+            candidate = memory()
+            candidate["facts"]["guess"][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                compile_reference(candidate, source())
+        annotated = source()
+        annotated["spans"][0]["oral"] = "insert_random_filler"
+        with self.assertRaisesRegex(ValueError, "Unknown oral cue"):
+            compile_reference(memory(), annotated)
+
     def test_rejections_do_not_advance_and_existing_db_is_kept(self):
         plan = compile_reference(memory(), source())
         session.init(self.db, plan)
