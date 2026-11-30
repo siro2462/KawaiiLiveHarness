@@ -17,6 +17,11 @@ MOVES = {
 }
 FACT_STATUSES = {"stated", "qualified", "provisional"}
 STANDPOINTS = {"speaker", "reported", "unspecified"}
+KNOWLEDGE_BASES = {
+    "firsthand": "話者本人の体験・観察",
+    "reported": "他の人から聞いたり読んだりした内容。本人が確かめた内容とは区別する",
+    "inferred": "見聞きした材料から本人が考えたこと。確認済みの結論ではない",
+}
 DELIVERIES = ("reference", "plain", "experience-v1", "live-restart-v1",
               "turn-pivots-v1", "recall-v1", "composed-v1")
 RECALL_STATES = {"resolved": "stated", "tentative": "qualified", "unresolved": "qualified"}
@@ -35,7 +40,7 @@ ORAL_CUES = {
     "phrase-revise": "直前に実際に口にした語句に反応し、今の言い方を直して続きを口にする。事実の修正か表現の修正かは渡された記憶の範囲で決める。",
 }
 FACT_FIELDS = {"text", "status", "qualifiers", "anchors", "provenance",
-               "standpoint", "time", "foreground", "spoken_text"}
+               "standpoint", "time", "foreground", "spoken_text", "knowledge_basis"}
 BEAT_FIELDS = {"id", "move", "facts", "after", "split_before", "oral", "pivot", "recall"}
 PLAN_FIELDS = {"schema", "id", "title", "previous", "boundaries", "facts", "beats", "provenance",
                "scene", "delivery", "event_delivery"}
@@ -80,6 +85,8 @@ def validate_plan(plan):
         _texts(fact.get("anchors", []), "anchor alternatives")
         if _text(fact.get("standpoint", "unspecified"), "standpoint") not in STANDPOINTS:
             raise ValueError(f"Unknown standpoint for {key}")
+        if "knowledge_basis" in fact and _text(fact["knowledge_basis"], "knowledge basis") not in KNOWLEDGE_BASES:
+            raise ValueError(f"Unknown knowledge basis for {key}")
         for field in ("time", "foreground", "spoken_text"):
             if field in fact:
                 _text(fact[field], field)

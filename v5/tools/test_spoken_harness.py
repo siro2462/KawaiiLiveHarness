@@ -463,6 +463,33 @@ class HarnessTests(unittest.TestCase):
         self.assertTrue(final["complete"])
         self.assertEqual(final["turns"][-1]["request"], following)
 
+    def test_knowledge_basis_is_per_fact_and_independent_of_stance_and_certainty(self):
+        fixture_memory = memory() | {"delivery": "experience-v1"}
+        fixture_memory["facts"]["repair"].update(standpoint="speaker", knowledge_basis="reported")
+        plan = compile_reference(fixture_memory, source())
+        session.init(self.db, plan)
+        baseline = self.dir / "without basis.sqlite"
+        fixture_memory["facts"]["repair"].pop("knowledge_basis")
+        session.init(baseline, compile_reference(fixture_memory, source()))
+        first = session.request(self.db)
+        self.assertEqual(first, session.request(baseline))
+        after_guess = reply(first, "入口だったかな。", ["guess"])
+        session.submit(self.db, after_guess)
+        session.submit(baseline, after_guess)
+        with_basis, without_basis = session.request(self.db), session.request(baseline)
+        marked = with_basis["memory"]["repair"]
+        self.assertEqual(marked["knowledge_source"], "他の人から聞いたり読んだりした内容。本人が確かめた内容とは区別する")
+        self.assertEqual(marked["status"], "qualified")
+        self.assertEqual(marked["perspective"], session.ACTOR_NOTES["speaker"])
+        self.assertEqual(with_basis["task"], without_basis["task"])
+        self.assertEqual({k:v for k,v in marked.items() if k != "knowledge_source"},
+                         without_basis["memory"]["repair"])
+        session.submit(self.db, reply(with_basis, "裏口かもって聞いたんだよね。", ["repair"]))
+        self.assertTrue(session.result(self.db)["complete"])
+        plan["facts"]["repair"]["knowledge_basis"] = "verified"
+        with self.assertRaisesRegex(ValueError, "Unknown knowledge basis"):
+            request_groups(plan)
+
     def test_invalid_standpoint_time_and_oral_cue(self):
         for field, value in (("standpoint", "narrator"), ("time", " "), ("foreground", [])):
             candidate = memory()

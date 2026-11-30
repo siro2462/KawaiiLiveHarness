@@ -6,7 +6,7 @@ from pathlib import Path
 import sqlite3
 from urllib.parse import quote
 
-from .plan import MOVES, ORAL_CUES, TURN_PIVOTS, request_groups
+from .plan import KNOWLEDGE_BASES, MOVES, ORAL_CUES, TURN_PIVOTS, request_groups
 
 RULES = (
     "配信中の話す言葉だけ。下の運びを、一人がいま思い出しながらしゃべるひと続きの声にする。"
@@ -159,6 +159,8 @@ def _make_request(plan, groups, turns, event=None):
         for key in move["facts"]:
             data = plan["facts"][key]
             material[key] = {k: data[k] for k in ("text", "status", "qualifiers") if k in data}
+            if "knowledge_basis" in data:
+                material[key]["knowledge_source"] = KNOWLEDGE_BASES[data["knowledge_basis"]]
     committed = [{"text": a["text"], "moves": p["move_ids"]}
                  for p, a in turns]
     policy = plan.get("delivery", "reference")

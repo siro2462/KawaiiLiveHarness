@@ -1,0 +1,28 @@
+{
+  "paired_scenes": 3,
+  "paired_new_outputs": 6,
+  "exploratory_new_outputs": 1,
+  "model_reviewers": 2,
+  "human_reviewers": 0,
+  "tts_evaluations": 0,
+  "scale_per_rater_per_scene": 2,
+  "rating_totals": {
+    "control": {
+      "fidelity": 12,
+      "provenance": 11,
+      "live": 8,
+      "flow": 10
+    },
+    "explicit_evidence_source": {
+      "fidelity": 11,
+      "provenance": 11,
+      "live": 10,
+      "flow": 8
+    }
+  },
+  "rating_max_per_dimension_per_condition": 12,
+  "verified_prior_sessions": 60,
+  "completed_prior_sessions": 55,
+  "cpu_tests_passed": 57,
+  "default_adopted": false
+}

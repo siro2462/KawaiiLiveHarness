@@ -60,7 +60,7 @@ python -X utf8 -B -m v5.spoken_harness request session.sqlite --output next_with
 ## 記憶と原文注釈の形式
 
 - 記憶の `schema` は `spoken-turn-v1`。 `id`、`title`、`facts` を指定する。任意の `previous` は、直前に聞こえた発話の配列。 `boundaries` は記憶の不確かさや、補ってはいけない内容の配列。
-- `facts` はIDから `text` と `status` への辞書。状態は `stated`、`qualified`、`provisional`。 独立して確認できる事実は別のIDに分ける。たとえば予定が詰まっている期間と、次に余裕ができそうだという見込みは別々の運びに置ける。必要なとき `qualifiers` と、表記揺れを許す文字列候補 `anchors` を設定できる。 `anchors` は文字片の確認に使う。
+- `facts` はIDから `text` と `status` への辞書。状態は `stated`、`qualified`、`provisional`。 知った経路が根拠から分かるときは、誰の話かを表す `standpoint` や確かさとは別に `knowledge_basis`（`firsthand` は本人の体験・観察、`reported` は他者から聞いたり読んだりした内容、`inferred` は本人の推測）を指定できる。発話回の事実にだけ付加し、値や指示本文は変更しない。独立して確認できる事実は別のIDに分ける。たとえば予定が詰まっている期間と、次に余裕ができそうだという見込みは別々の運びに置ける。必要なとき `qualifiers` と、表記揺れを許す文字列候補 `anchors` を設定できる。 `anchors` は文字片の確認に使う。
 - 原文の `text` に、順序付きの `spans` を付ける。すべての span の `text` をつなげると原文に戻る。発話に採用する span には `id`、`move`、`facts` を追加する。 `move` は `open`、`say`、`recall`、`guess`、`repair`、`react`、`address`、`reflect`。 `after` は前に出た運びのID。 `split_before` は `after` が直前の区切りを指す場合に使う。
 - 比較入力の `scenes` に、各場面の `title`、`note`、`reference`、`versions` を置く。 `reference` は `text` と任意のF/E/T/N `spans`。 `versions` は `label`、完了した `session` のパス、任意の区切りごとの `spans`。各色片に `class` と `text` を入れ、本文と連結が一致することを検査する。
 
