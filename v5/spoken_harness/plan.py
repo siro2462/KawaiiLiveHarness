@@ -1,0 +1,165 @@
+"""Compile reference-derived speech moves without sending the reference wording."""
+from copy import deepcopy
+from typing import Any
+
+from v5.memory_db.projection import content_hash
+
+SCHEMA = "spoken-turn-v1"
+MOVES = {
+    "open": "口を開く声や短いつなぎ。場面に必要なときだけ残す。",
+    "say": "聞き手がまだ知らない具体を自然に話す。",
+    "recall": "思い出しながら口にする。確かさは記憶のとおり。",
+    "guess": "暫定の見積もりや候補を、思い出しかけた声として出す。",
+    "repair": "参照する直前の言葉の何を言い直すかが聞こえるように。",
+    "react": "変化や反応を先に短く出す。伝わったら一拍を残す。",
+    "address": "聞き手への問いや勧めを直接口にする。",
+    "reflect": "何をどう感じたり考えたりしたかを話す。",
+}
+FACT_STATUSES = {"stated", "qualified", "provisional"}
+BEAT_FIELDS = {"id", "move", "facts", "after", "split_before"}
+PLAN_FIELDS = {"schema", "id", "title", "previous", "boundaries", "facts", "beats", "provenance", "scene", "delivery"}
+
+
+def _text(obj, name):
+    if not isinstance(obj, str) or not obj.strip():
+        raise ValueError(f"{name} needs nonempty text")
+    return obj
+
+
+def _texts(values, name):
+    if not isinstance(values, list):
+        raise ValueError(f"{name} needs a list")
+    for value in values:
+        _text(value, name)
+    return values
+
+
+def validate_plan(plan):
+    if not isinstance(plan, dict) or set(plan) - PLAN_FIELDS or plan.get("schema") != SCHEMA:
+        raise ValueError("Unknown speech plan schema or field")
+    _text(plan.get("id"), "episode ID")
+    _text(plan.get("title"), "title")
+    if plan.get("delivery", "reference") not in ("reference", "plain"):
+        raise ValueError("Unknown delivery policy")
+    _texts(plan.get("previous", []), "previous")
+    _texts(plan.get("boundaries", []), "boundaries")
+    facts = plan.get("facts")
+    if not isinstance(facts, dict) or not facts:
+        raise ValueError("At least one grounded fact is required")
+    for key, fact in facts.items():
+        _text(key, "fact ID")
+        if not isinstance(fact, dict) or set(fact) - {"text", "status", "qualifiers", "anchors", "provenance"}:
+            raise ValueError(f"Unknown fact fields for {key}")
+        _text(fact.get("text"), key)
+        if _text(fact.get("status"), "certainty") not in FACT_STATUSES:
+            raise ValueError(f"Unknown certainty for {key}")
+        _texts(fact.get("qualifiers", []), "qualifiers")
+        _texts(fact.get("anchors", []), "anchor alternatives")
+
+    beats = plan.get("beats")
+    if not isinstance(beats, list) or not beats:
+        raise ValueError("At least one speaking move is required")
+    seen, covered, provisional = {}, set(), {}
+    for beat in beats:
+        if not isinstance(beat, dict) or set(beat) - BEAT_FIELDS:
+            raise ValueError("Unknown speaking-move field")
+        key = _text(beat.get("id"), "beat ID")
+        move = _text(beat.get("move"), "move")
+        if key in seen or move not in MOVES:
+            raise ValueError(f"Duplicate beat or unknown move at {key}")
+        ids = _texts(beat.get("facts", []), "beat facts")
+        after, split = beat.get("after"), beat.get("split_before", False)
+        if type(split) is not bool or (after is not None and (not isinstance(after, str) or after not in seen)):
+            raise ValueError(f"Forward reference or invalid boundary at {key}")
+        if split and after is None:
+            raise ValueError(f"An actual-speech boundary requires a reference at {key}")
+        if len(set(ids)) != len(ids) or not set(ids) <= set(facts):
+            raise ValueError(f"Duplicate or unknown facts at {key}")
+        if not ids and move != "open":
+            raise ValueError(f"Move {key} must have grounding")
+        if move == "repair" and after is None:
+            raise ValueError(f"Repair {key} needs the utterance to repair")
+        for fact_id in ids:
+            if facts[fact_id]["status"] == "provisional":
+                if move != "guess" or fact_id in provisional:
+                    raise ValueError("A provisional fact belongs to one guess")
+                provisional[fact_id] = key
+        seen[key] = beat
+        covered.update(ids)
+    if set(facts) != covered:
+        raise ValueError("Grounded facts must be assigned to speaking moves")
+    for guess in provisional.values():
+        repairs = [b for b in beats if b["move"] == "repair" and b.get("after") == guess]
+        if not repairs or not any(
+            facts[f]["status"] != "provisional" for b in repairs for f in b["facts"]
+        ):
+            raise ValueError("A provisional utterance must have a grounded correction")
+    return plan
+
+
+def request_groups(plan):
+    validate_plan(plan)
+    groups = [[]]
+    for beat in plan["beats"]:
+        if beat.get("split_before"):
+            if beat["after"] not in {b["id"] for b in groups[-1]}:
+                raise ValueError("Split must refer to the immediately preceding group")
+            groups.append([])
+        groups[-1].append(beat)
+    return groups
+
+
+def compile_reference(memory, reference):
+    """Check annotation spans, then project only the move types and grounded IDs."""
+    if not isinstance(memory, dict) or "beats" in memory:
+        raise ValueError("Expected a memory plan without beats")
+    source = _text(reference.get("text"), "reference")
+    spans = reference.get("spans")
+    if not isinstance(spans, list) or not spans:
+        raise ValueError("Expected ordered reference spans")
+    if any(not isinstance(span, dict) or not isinstance(span.get("text"), str) or not span["text"] for span in spans):
+        raise ValueError("Each reference span needs a nonempty string")
+    if "".join(span["text"] for span in spans) != source:
+        raise ValueError("Reference spans do not reproduce the source")
+    beats = []
+    for span in spans:
+        if "move" in span:
+            _text(span["text"], "speaking-move span")
+            beats.append({key: deepcopy(value) for key, value in span.items() if key in BEAT_FIELDS})
+    result = deepcopy(memory) | {"beats": beats}
+    request_groups(result)
+    return result
+
+
+def from_surface(surface: dict[str, Any], episode_id: str):
+    """Use the existing Memory DB Surface packet and keep epistemic qualifiers."""
+    payload = surface.get("payload", {})
+    if payload.get("contract") != "memory-db-surface-v1" or content_hash(payload) != surface.get("payload_sha256"):
+        raise ValueError("The Memory DB Surface payload does not match its receipt")
+    if payload.get("provenance", {}).get("world_scope") != "fictional":
+        raise ValueError("This Surface adapter requires a fictional speaker memory")
+    facts, beats, seen = {}, [], {}
+    moves = {"REACT": "react", "APPRAISE": "reflect", "REPAIR": "recall", "EXPLORE": "reflect"}
+    for index, row in enumerate(payload["operations"], 1):
+        key = row["memory_id"]
+        beat_id = f"op{index}"
+        qualifiers = [str(row[x]) for x in ("original_epistemic", "execution_status", "certainty_text", "execution_text")
+                      if row.get(x) not in (None, "")]
+        fact = {"text": row["content"], "status": "qualified", "qualifiers": qualifiers}
+        if key in facts and facts[key] != fact:
+            raise ValueError("A revisited memory atom changed")
+        facts[key] = fact
+        beat = {"id": beat_id, "move": moves.get(row["operation"], "say"), "facts": [key]}
+        if row.get("anchor_id") in seen:
+            beat["after"] = seen[row["anchor_id"]]
+        beats.append(beat)
+        seen[key] = beat_id
+    plan = {
+        "schema": SCHEMA, "id": episode_id, "title": payload["title"],
+        "previous": [row["text"] for row in payload.get("history", [])],
+        "boundaries": [str(x) for name in ("unknowns", "prohibitions") for x in payload.get(name, [])],
+        "facts": facts, "beats": beats, "provenance": payload["provenance"],
+        "scene": {"context": payload.get("context"), "theme": payload.get("central_theme")},
+    }
+    request_groups(plan)
+    return plan

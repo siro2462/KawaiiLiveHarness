@@ -1,0 +1,39 @@
+# V原文から発話を逆算するハーネス
+
+Vの発話を読んで、記憶にある事実と、実際の口の運びを別々に記録する。発話の運びには、口を開く、事実を話す、思い出す、見積もる、言い直す、反応を投げる、聞き手に話す、考えを述べる、の8種類がある。コンパイラは原文全体と注釈の連結を検査し、発話側へ運びと根拠IDだけを渡す。
+
+同じ一息にある運びは1回の生成にまとめる。直前の実発話に依存する言い直しは、該当箇所に `split_before` を付けて区切れる。続きには確定した本文を一字ずつ戻す。静かな箇所にフィラーを一律で挿入する設定は設けていない。記憶の状態・確かさとテキストの受け渡しは検査できる。ライブ感や出力の意味は全文の比較で確認する。
+
+## ファイルとCLI
+
+リポジトリ直下で起動する。パスはすべて明示する。記憶と原文は利用者のローカルデータで、ここに同梱していない。
+
+```powershell
+python -X utf8 -B -m v5.spoken_harness compile-reference memory.json reference.json plan.json
+python -X utf8 -B -m v5.spoken_harness init plan.json session.sqlite
+python -X utf8 -B -m v5.spoken_harness request session.sqlite --output request_1.json
+python -X utf8 -B -m v5.spoken_harness submit session.sqlite reply_1.json
+python -X utf8 -B -m v5.spoken_harness result session.sqlite --output result.json
+```
+
+`request` が `null` になるまで、リクエストと返答を往復する。返答は `request_id`、`text`、実際に口にした `used_facts` を持つJSON。拒否した返答もセッションに記録され、元のリクエストを保つ。ターンIDの取り違えと、同一リクエストの再確定を防ぐ。各ターンでモデルに提示する材料を絞る。発話の意味をID申告や語句の一致だけで承認しない。
+
+明示したローカルJSONワーカーを1回呼ぶ入口もある。ワーカーはUTF-8 JSONを標準入力から受け取り、返答JSONを標準出力に書く。Lunaなどの別セッションを使う場合も `request` と `submit` を共通に使える。
+
+```powershell
+python -X utf8 -B -m v5.spoken_harness advance --timeout 120 session.sqlite -- python local_worker.py
+python -X utf8 -B -m v5.spoken_harness from-surface surface_receipt.json episode-id plan.json
+python -X utf8 -B -m v5.spoken_harness compare comparison_input.json comparison.html
+python -X utf8 -B -m unittest v5.tools.test_spoken_harness -v
+```
+
+`from-surface` は既存の `v5.memory_db.surface.render_surface` の返り値を受け取り、既存選択器の順序、記憶の確かさ、履歴を保持する。この入口の自動対応は保守的。元操作の `REPAIR` は不確かな回想として扱う。実際に何を言い直したかは原文の注釈で定義する。
+
+## 記憶と原文注釈の形式
+
+- 記憶の `schema` は `spoken-turn-v1`。 `id`、`title`、`facts` を指定する。任意の `previous` は、直前に聞こえた発話の配列。 `boundaries` は記憶の不確かさや、補ってはいけない内容の配列。
+- `facts` はIDから `text` と `status` への辞書。状態は `stated`、`qualified`、`provisional`。必要なとき `qualifiers` と、表記揺れを許す文字列候補 `anchors` を設定できる。 `anchors` は文字片の確認に使う。
+- 原文の `text` に、順序付きの `spans` を付ける。すべての span の `text` をつなげると原文に戻る。発話に採用する span には `id`、`move`、`facts` を追加する。 `move` は `open`、`say`、`recall`、`guess`、`repair`、`react`、`address`、`reflect`。 `after` は前に出た運びのID。 `split_before` は `after` が直前の区切りを指す場合に使う。
+- 比較入力の `scenes` に、各場面の `title`、`note`、`reference`、`versions` を置く。 `reference` は `text` と任意のF/E/T/N `spans`。 `versions` は `label`、完了した `session` のパス、任意の区切りごとの `spans`。各色片に `class` と `text` を入れ、本文と連結が一致することを検査する。
+
+本番の既定ルートへの採用は評価結果から判断する。セッションを再開する際は作成時と同じ実装を使う。

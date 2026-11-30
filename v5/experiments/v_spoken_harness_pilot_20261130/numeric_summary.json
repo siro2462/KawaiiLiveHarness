@@ -1,0 +1,57 @@
+{
+  "scenes": 3,
+  "sessions": 7,
+  "accepted_luna_replies": 8,
+  "committed_actual_speech_handoffs": 1,
+  "verified_rendered_text_blocks": 14,
+  "source_lines": 6,
+  "cpu_tests": 40,
+  "harness_cpu_tests": 6,
+  "masked_ai_judges": 2,
+  "plain_live_scores": {
+    "correction": [
+      1,
+      2
+    ],
+    "sensory": [
+      1,
+      1
+    ],
+    "audience": [
+      1,
+      1
+    ]
+  },
+  "move_live_scores": {
+    "correction": [
+      2,
+      2
+    ],
+    "sensory": [
+      1,
+      1
+    ],
+    "audience": [
+      2,
+      2
+    ]
+  },
+  "reference_live_scores": {
+    "correction": [
+      2,
+      2
+    ],
+    "sensory": [
+      2,
+      1
+    ],
+    "audience": [
+      1,
+      2
+    ]
+  },
+  "actual_handoff_voice_issues": 1,
+  "human_ratings": 0,
+  "audio_assessed": false,
+  "parity_verified": false
+}
