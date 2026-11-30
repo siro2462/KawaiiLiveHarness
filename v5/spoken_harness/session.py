@@ -248,3 +248,25 @@ def result(path):
             "turns": [{"request": p, "reply": a} for p, a in turns],
             "rejected_replies": rejected, "semantic_review": "pending",
         }
+
+
+def audit_history(path):
+    """Locate a replay of the whole last sentence-bearing utterance at the start."""
+    record = result(path)
+    overlaps = []
+    for turn in record["turns"]:
+        packet, text = turn["request"], turn["reply"]["text"]
+        source = "committed" if packet["committed"] else "spoken_before"
+        history = packet[source]
+        if not history:
+            continue
+        last = history[-1]
+        preceding, moves = (last["text"], last["moves"]) if source == "committed" else (last, [])
+        if not preceding.rstrip().rstrip("」』”）").endswith(("。", "！", "？", ".", "!", "?")):
+            continue
+        if text.startswith(preceding):
+            links = [move["id"] for move in packet["moves"] if move.get("respond_to_move") in moves]
+            overlaps.append({"turn": packet["turn"], "source": source, "source_index": len(history) - 1,
+                             "overlap_chars": len(preceding), "linked_move_ids": links})
+    return {"episode": record["episode"], "complete": record["complete"],
+            "verified_turns": len(record["turns"]), "exact_leading_overlaps": overlaps}

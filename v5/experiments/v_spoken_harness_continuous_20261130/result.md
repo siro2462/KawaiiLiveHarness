@@ -1,0 +1,7 @@
+# Linked conversational changes in a longer passage
+
+Two longer topics from two sources each used an identical committed introduction in both conditions and a separate model response for the continuation. Only the continuation's local relationships and the associated instruction changed. Each continuation had two planned changes. Raw responses were retained. A read-only CLI now audits exact leading overlap with the most recent complete speech block and reports any declared dependencies without changing output.
+
+One of two masked AI text reviewers preferred the local transitions in one topic and the other tied the pair. Both conditions produced both intended changes in the second topic, where the treatment omitted a timing fact that was bundled with an expectation. In an exploratory continuation, the same fact received a separate ID and move, while the original introduction and relationships were kept. Both reviewers found that the missing fact returned with the intended transitions intact.
+
+Seven distinct Luna responses produced ten committed records across five sessions. No exact leading replay appeared in these sessions. The CLI detected a previously documented exact replay in a prior session. Fifty-one CPU tests passed, twenty-nine earlier sessions replayed and fourteen HTML text blocks were verified. One draw per condition, two streams, no human or audio evaluation. Default adoption remains pending.

@@ -44,7 +44,7 @@ def main(argv=None):
     init = subs.add_parser("init")
     init.add_argument("plan")
     init.add_argument("session")
-    for command in ("request", "result"):
+    for command in ("request", "result", "audit-history"):
         command_parser = subs.add_parser(command)
         command_parser.add_argument("session")
         command_parser.add_argument("--output")
@@ -70,6 +70,8 @@ def main(argv=None):
         emit(session.submit(args.session, read(args.reply)))
     elif args.command == "result":
         emit(session.result(args.session), args.output)
+    elif args.command == "audit-history":
+        emit(session.audit_history(args.session), args.output)
     else:
         worker = args.worker[1:] if args.worker[:1] == ["--"] else args.worker
         if not worker or not math.isfinite(args.timeout) or args.timeout <= 0:

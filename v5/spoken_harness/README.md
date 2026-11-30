@@ -12,7 +12,7 @@ Vの発話を読んで、記憶にある事実と、実際の口の運びを別�
 
 - `live-restart-v1` の `phrase-start` と `phrase-revise` は、内容のある言いかけと、その直後の言い直しを隣接する二回に分ける。先の返答には、本文の実際の末尾を `wording` として添える。続きには同じ一息の末尾をそのまま渡し、本文に含めた言い直しの語句を `wording` で記録する。結果の本文と比較HTMLは二回の実発話をつないで表示する。語句の一致は発話記録の検査で使う。言い直しの自然さ、途中で残した事実、確かさは別途本文で確認する。
 
-- `turn-pivots-v1` は同じ生成回の二つの運びを、根拠IDと一緒に関係付ける。後ろの運びに `after` と `pivot` を指定する。`replace_estimate` は概算の訂正、`narrow_claim` は最初の言い方が当てはまる範囲の限定、`embody` は感想から体の動きへの移行。どちらの運びにも記憶の根拠が要る。表示された前後関係、視点、記憶の確かさを使って一回で発話する。記憶の説明文と口にする内容を分けたいときは、該当する事実に `spoken_text` を指定できる。元の `text` は計画に保持し、このプロファイルの発話リクエストには `spoken_text` を使う。事実ID、状態、時点、根拠語は共通。
+- `turn-pivots-v1` は同じ生成回の二つの運びを、根拠IDと一緒に関係付ける。後ろの運びに `after` と `pivot` を指定する。`replace_estimate` は概算の訂正、`narrow_claim` は最初の言い方が当てはまる範囲の限定、`embody` は感想から体の動きへの移行、`counter_expectation` は見込みや希望を変える事情への切り返し。どちらの運びにも記憶の根拠が要る。表示された前後関係、視点、記憶の確かさを使って一回で発話する。記憶の説明文と口にする内容を分けたいときは、該当する事実に `spoken_text` を指定できる。元の `text` は計画に保持し、このプロファイルの発話リクエストには `spoken_text` を使う。事実ID、状態、時点、根拠語は共通。
 
 ## ファイルとCLI
 
@@ -24,9 +24,12 @@ python -X utf8 -B -m v5.spoken_harness init plan.json session.sqlite
 python -X utf8 -B -m v5.spoken_harness request session.sqlite --output request_1.json
 python -X utf8 -B -m v5.spoken_harness submit session.sqlite reply_1.json
 python -X utf8 -B -m v5.spoken_harness result session.sqlite --output result.json
+python -X utf8 -B -m v5.spoken_harness audit-history session.sqlite --output history_check.json
 ```
 
 `request` が `null` になるまで、リクエストと返答を往復する。返答は `request_id`、`text`、実際に口にした `used_facts` を持つJSON。拒否した返答もセッションに記録され、元のリクエストを保つ。ターンIDの取り違えと、同一リクエストの再確定を防ぐ。各ターンでモデルに提示する材料を絞る。発話の意味をID申告や語句の一致だけで承認しない。
+
+`audit-history` は直前に聞こえた一まとまりの発話が、今回の本文の先頭に完全一致で現れた箇所を検出する。参照先と長さ、前の運びを明示的に受けるIDを記録する。検出結果は読み直しのための情報で、本文の編集や棄却は行わない。短い相づちや語句の言い換えは検出の対象外。
 
 明示したローカルJSONワーカーを1回呼ぶ入口もある。ワーカーはUTF-8 JSONを標準入力から受け取り、返答JSONを標準出力に書く。Lunaなどの別セッションを使う場合も `request` と `submit` を共通に使える。
 
@@ -42,7 +45,7 @@ python -X utf8 -B -m unittest v5.tools.test_spoken_harness -v
 ## 記憶と原文注釈の形式
 
 - 記憶の `schema` は `spoken-turn-v1`。 `id`、`title`、`facts` を指定する。任意の `previous` は、直前に聞こえた発話の配列。 `boundaries` は記憶の不確かさや、補ってはいけない内容の配列。
-- `facts` はIDから `text` と `status` への辞書。状態は `stated`、`qualified`、`provisional`。必要なとき `qualifiers` と、表記揺れを許す文字列候補 `anchors` を設定できる。 `anchors` は文字片の確認に使う。
+- `facts` はIDから `text` と `status` への辞書。状態は `stated`、`qualified`、`provisional`。 独立して確認できる事実は別のIDに分ける。たとえば予定が詰まっている期間と、次に余裕ができそうだという見込みは別々の運びに置ける。必要なとき `qualifiers` と、表記揺れを許す文字列候補 `anchors` を設定できる。 `anchors` は文字片の確認に使う。
 - 原文の `text` に、順序付きの `spans` を付ける。すべての span の `text` をつなげると原文に戻る。発話に採用する span には `id`、`move`、`facts` を追加する。 `move` は `open`、`say`、`recall`、`guess`、`repair`、`react`、`address`、`reflect`。 `after` は前に出た運びのID。 `split_before` は `after` が直前の区切りを指す場合に使う。
 - 比較入力の `scenes` に、各場面の `title`、`note`、`reference`、`versions` を置く。 `reference` は `text` と任意のF/E/T/N `spans`。 `versions` は `label`、完了した `session` のパス、任意の区切りごとの `spans`。各色片に `class` と `text` を入れ、本文と連結が一致することを検査する。
 

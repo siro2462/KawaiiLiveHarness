@@ -252,6 +252,62 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "spoken_text"):
             request_groups(plan)
 
+    def test_two_local_pivots_follow_an_identical_quiet_turn(self):
+        plan = compile_reference(memory(), source(split=False))
+        plan["facts"]["intro"] = {"text": "先週のこと", "status": "stated"}
+        plan["facts"]["wish"] = {"text": "早く帰りたい", "status": "stated"}
+        plan["facts"]["delay"] = {"text": "待ち合わせがある", "status": "stated"}
+        plan["beats"][0].update(after="intro", split_before=True)
+        plan["beats"][1]["pivot"] = "narrow_claim"
+        plan["beats"].insert(0, {"id": "intro", "move": "say", "facts": ["intro"]})
+        plan["beats"].extend([
+            {"id": "wish", "move": "reflect", "facts": ["wish"]},
+            {"id": "delay", "move": "reflect", "facts": ["delay"], "after": "wish",
+             "pivot": "counter_expectation"},
+        ])
+        control = self.dir / "matched control.sqlite"
+        session.init(self.db, plan | {"delivery": "turn-pivots-v1"})
+        session.init(control, plan | {"delivery": "experience-v1"})
+        first = session.request(self.db)
+        self.assertEqual(first, session.request(control))
+        self.assertEqual(set(first["memory"]), {"intro"})
+        first_reply = reply(first, "先週の話なんだけど。", ["intro"])
+        session.submit(self.db, first_reply)
+        session.submit(control, first_reply)
+        candidate = session.request(self.db)
+        base = session.request(control)
+        self.assertEqual(candidate["committed"], base["committed"])
+        self.assertEqual(candidate["memory"], base["memory"])
+        self.assertEqual([(row["from_move"], row["to_move"]) for row in candidate["turn_pivots"]],
+                         [("g", "r"), ("wish", "delay")])
+        self.assertNotIn("turn_pivots", base)
+
+    def test_history_audit_keeps_verbatim_reply_and_reports_only_exact_leading_overlap(self):
+        plan = compile_reference(memory(), source())
+        prior = plan["previous"][-1]
+        session.init(self.db, plan)
+        one = session.request(self.db)
+        first = prior + " 入口だったかな。"
+        session.submit(self.db, reply(one, first, ["guess"]))
+        two = session.request(self.db)
+        second = first + " 裏口だったかも。"
+        session.submit(self.db, reply(two, second, ["repair"]))
+        audit = session.audit_history(self.db)
+        self.assertEqual(audit["exact_leading_overlaps"], [
+            {"turn": 1, "source": "spoken_before", "source_index": 0, "overlap_chars": len(prior),
+             "linked_move_ids": []},
+            {"turn": 2, "source": "committed", "source_index": 0, "overlap_chars": len(first),
+             "linked_move_ids": ["r"]},
+        ])
+        self.assertEqual(session.result(self.db)["turns"][1]["reply"]["text"], second)
+        quiet = self.dir / "quiet replay.sqlite"
+        session.init(quiet, plan | {"previous": ["入口"]})
+        first_packet = session.request(quiet)
+        session.submit(quiet, reply(first_packet, "入口だったかな。", ["guess"]))
+        no_overlap = session.audit_history(quiet)
+        self.assertEqual(no_overlap["exact_leading_overlaps"], [])
+        self.assertFalse(no_overlap["complete"])
+
     def test_invalid_standpoint_time_and_oral_cue(self):
         for field, value in (("standpoint", "narrator"), ("time", " "), ("foreground", [])):
             candidate = memory()
