@@ -147,6 +147,53 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "pickup requires"):
             request_groups(plan)
 
+    def test_wording_revises_an_exact_durable_tail_and_joins_the_sentence(self):
+        annotated = source()
+        annotated["spans"][0]["oral"] = "phrase-start"
+        annotated["spans"][-1]["oral"] = "phrase-revise"
+        plan = compile_reference(memory() | {"delivery": "live-restart-v1"}, annotated)
+        session.init(self.db, plan)
+        opening = session.request(self.db)
+        self.assertEqual(opening["wording"], {"phase": "start"})
+        prefix = "あ、場所は、入口の前……"
+        start = reply(opening, prefix, ["guess"])
+        for invalid in (start, start | {"wording": "入口"}, start | {"wording": "……"}):
+            with self.assertRaises(ValueError):
+                session.submit(self.db, invalid)
+        session.submit(self.db, start | {"wording": "入口の前……"})
+        continuation = session.request(self.db)
+        self.assertEqual(continuation["wording"], {"phase": "revise", "spoken_tail": "入口の前……"})
+        self.assertEqual(continuation["committed"], [{"text": prefix, "moves": ["g"]}])
+        self.assertEqual(set(continuation["memory"]), {"repair"})
+        ending = "いや、裏口だったかも。"
+        end = reply(continuation, ending, ["repair"])
+        for invalid in (end | {"wording": "裏の出口"}, end | {"wording": "入口の前……"}):
+            with self.assertRaises(ValueError):
+                session.submit(self.db, invalid)
+        session.submit(self.db, end | {"wording": "裏口だったかも"})
+        self.assertEqual(session.result(self.db)["body"], prefix + ending)
+        item = {"title": "対照", "reference": {"text": "出典"},
+                "versions": [{"label": "発話", "session": self.db.name}]}
+        out = self.dir / "wording.html"
+        self.assertEqual(render_comparison({"scenes": [item]}, self.dir, out)["speech_blocks_verified"], 4)
+        rendered = out.read_text(encoding="utf-8")
+        self.assertIn(f'data-speech="1:1:1">{prefix}</div><div class="speech joined"', rendered)
+        self.assertIn(f'data-speech="1:1:2">{ending}</div></div>', rendered)
+
+    def test_wording_turn_pair_requires_an_adjacent_grounded_start(self):
+        annotated = source()
+        annotated["spans"][0]["oral"] = "phrase-start"
+        with self.assertRaisesRegex(ValueError, "adjacent revision"):
+            compile_reference(memory(), annotated)
+        annotated["spans"][-1]["oral"] = "phrase-revise"
+        annotated["spans"][0].pop("oral")
+        with self.assertRaisesRegex(ValueError, "preceding phrase start"):
+            compile_reference(memory(), annotated)
+        annotated["spans"][0]["oral"] = "phrase-start"
+        annotated["spans"][-1]["split_before"] = False
+        with self.assertRaisesRegex(ValueError, "adjacent revision"):
+            compile_reference(memory(), annotated)
+
     def test_invalid_standpoint_time_and_oral_cue(self):
         for field, value in (("standpoint", "narrator"), ("time", " "), ("foreground", [])):
             candidate = memory()

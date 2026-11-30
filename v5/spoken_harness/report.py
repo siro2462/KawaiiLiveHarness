@@ -18,6 +18,7 @@ th,td { border: 1px solid #d9dfe5; padding: .7rem; text-align: left; vertical-al
 th { background: #f3f6fa; }
 .speech { white-space: pre-wrap; overflow-wrap: anywhere; }
 .speech + .speech { margin-top: .55rem; }
+.speech.joined { display: inline; }
 mark { color: inherit; background: transparent; }
 """ + "".join(f".{k} {{ background: {v}; }}\n" for k, v in PALETTE.items())
 
@@ -45,7 +46,7 @@ class VisibleSpeech(HTMLParser):
             self.texts[self.active] += data
 
 
-def _speech(key, body, spans, expected):
+def _speech(key, body, spans, expected, joined=False):
     if not isinstance(body, str) or not body.strip():
         raise ValueError(f"Empty speech for {key}")
     expected[key] = body
@@ -57,7 +58,8 @@ def _speech(key, body, spans, expected):
         if "".join(s["text"] for s in spans) != body:
             raise ValueError(f"Spans do not reconstruct {key}")
         content = "".join(f'<mark class="{s["class"]}">{escape(s["text"])}</mark>' for s in spans)
-    return f'<div class="speech" data-speech="{key}">{content}</div>'
+    css_class = "speech joined" if joined else "speech"
+    return f'<div class="{css_class}" data-speech="{key}">{content}</div>'
 
 
 def render_comparison(manifest, base_dir, destination):
@@ -84,10 +86,15 @@ def render_comparison(manifest, base_dir, destination):
             annotations = version.get("spans", [None] * len(final["turns"]))
             if len(annotations) != len(final["turns"]):
                 raise ValueError("Annotations must cover every committed turn")
-            cells = [
-                _speech(f"{idx}:{j}:{k}", turn["reply"]["text"], spans, expected)
-                for k, (turn, spans) in enumerate(zip(final["turns"], annotations), 1)
-            ]
+            cells = []
+            for k, (turn, spans) in enumerate(zip(final["turns"], annotations), 1):
+                phase = turn["request"].get("wording", {}).get("phase")
+                if phase == "start":
+                    cells.append('<div class="speech">')
+                cells.append(_speech(f"{idx}:{j}:{k}", turn["reply"]["text"], spans, expected,
+                                     joined=phase is not None))
+                if phase == "revise":
+                    cells.append("</div>")
             columns.append((escape(version["label"]), "".join(cells)))
         if not columns:
             raise ValueError("At least one generated version is required")

@@ -1,0 +1,24 @@
+{
+  "scenes": 3,
+  "conditions_per_scene": 2,
+  "completed_sessions": 6,
+  "committed_replies": 12,
+  "technical_rejections": 0,
+  "local_reference_lines": 6,
+  "verified_html_text_blocks": 18,
+  "fully_highlighted_text_blocks": 15,
+  "verified_inline_blocks": 6,
+  "masked_ai_reviewers": 2,
+  "human_reviewers": 0,
+  "audio_evaluations": 0,
+  "cpu_tests_passed": 46,
+  "completed_legacy_sessions_replayed": 15,
+  "consensus_substantive_repairs_control": 2,
+  "consensus_substantive_repairs_wording": 1,
+  "flow": {
+    "wording_better_on_one_judge_and_equal_on_other": 1,
+    "wording_worse_on_both": 1,
+    "wording_worse_on_one_judge_and_equal_on_other": 1
+  },
+  "default_adopted": false
+}

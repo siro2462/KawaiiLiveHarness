@@ -1,0 +1,9 @@
+# Revising an audible phrase in the spoken harness
+
+The optional two-turn path records an exact suffix of the committed utterance and passes it to the immediately following request. It stores the text used to revise the suffix separately and renders both committed pieces as one utterance. Literal validation establishes which words were emitted and carried across the boundary. Semantic coverage and speech quality require review of the utterance.
+
+Three pairs used the same memory per turn, order, boundaries and prior speech. Both conditions generated twice and carried the actual prior utterance. The treatment also added local instructions about starting and revising a phrase, the literal-tail handoff and the response metadata. Each pair received one draw. Two AI text reviewers saw condition names masked.
+
+Both reviewers confirmed two substantive repairs in the control and one in the treatment. Both conditions repaired a provisional estimate. The treated version moved to the new estimate without an intermediate explanatory aside, and one reviewer gave it higher flow while the other tied the pair. In the appraisal scene, the treatment left an incomplete comparison and both reviewers preferred control flow. In a separate uncertain-recall scene, they disagreed about whether restarting a clause changed its meaning. The treated version explicitly kept both uncertainties. Literal validation accepted starts that had yet to express everything listed in the worker's factual declaration.
+
+The candidate remains opt-in. Six sessions committed twelve replies, forty-six CPU tests passed, and fifteen earlier sessions replayed. All eighteen local comparison blocks were verified. The data came from one stream. Human and audio assessment were not performed. The published artifacts are generic code and aggregate results.

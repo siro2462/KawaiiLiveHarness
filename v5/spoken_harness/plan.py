@@ -23,6 +23,8 @@ ORAL_CUES = {
     "search": "記憶を探すごく短い声が出てから、思い出せた具体を口にする。探している理由の説明は省く。",
     "restart": "反応が先に漏れて、何に反応したのか口にしかける。同じ箇所で、いま出た言いかけを具体的な言葉で言い直す。",
     "pickup": "直前に自分が実際に出した一拍のすぐ後ろから続ける。すでに出たつなぎや反応は繰り返さず、次の具体が口に出た形で話す。",
+    "phrase-start": "前の話を受けて内容に入り、いまその場で選びかけた言葉を短く残す。話題が分かるところまで口にして、まだ言い切らない。",
+    "phrase-revise": "直前に実際に口にした語句に反応し、今の言い方を直して続きを口にする。事実の修正か表現の修正かは渡された記憶の範囲で決める。",
 }
 FACT_FIELDS = {"text", "status", "qualifiers", "anchors", "provenance", "standpoint", "time", "foreground"}
 BEAT_FIELDS = {"id", "move", "facts", "after", "split_before", "oral"}
@@ -124,6 +126,20 @@ def request_groups(plan):
                 raise ValueError("Split must refer to the immediately preceding group")
             groups.append([])
         groups[-1].append(beat)
+    for index, group in enumerate(groups):
+        if group[0].get("oral") == "phrase-revise" and group[-1].get("oral") == "phrase-start":
+            raise ValueError("A turn cannot begin and revise two phrases")
+        for beat in group:
+            if beat.get("oral") == "phrase-start":
+                next_group = groups[index + 1] if index + 1 < len(groups) else []
+                if (beat is not group[-1] or not beat["facts"] or not next_group
+                        or next_group[0].get("oral") != "phrase-revise"
+                        or next_group[0]["after"] != beat["id"]):
+                    raise ValueError("A phrase start needs grounding and an adjacent revision turn")
+            elif beat.get("oral") == "phrase-revise":
+                if (not beat.get("split_before") or groups[index - 1][-1].get("oral") != "phrase-start"
+                        or beat["after"] != groups[index - 1][-1]["id"]):
+                    raise ValueError("A phrase revision needs the immediately preceding phrase start")
     return groups
 
 

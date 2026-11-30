@@ -132,6 +132,22 @@ def _make_request(plan, groups, turns):
             "used_facts": "JSON array with every memory ID actually expressed; do not declare omissions",
         },
     }
+    if policy == "live-restart-v1" and groups[seq][-1].get("oral") == "phrase-start":
+        packet["wording"] = {"phase": "start"}
+        packet["reply_format"]["wording"] = (
+            "Return the exact nonempty tail of text containing the words you started to choose. "
+            "Include trailing punctuation as spoken. Select the phrase itself, with its content."
+        )
+    elif policy == "live-restart-v1" and groups[seq][0].get("oral") == "phrase-revise":
+        packet["wording"] = {"phase": "revise", "spoken_tail": turns[-1][1]["wording"]}
+        packet["task"] += (
+            "直前の末尾から同じ一息でそのまま続ける。末尾にある言いかけを置き換える短い言葉が、すぐ聞こえるようにする。"
+            "表現を変える場面では事実や確かさは保つ。同じ説明を初めから言い直さない。"
+        )
+        packet["reply_format"]["wording"] = (
+            "Return the exact phrase in text where the speaker revises the spoken tail. "
+            "The complete spoken text, including this phrase, belongs in text."
+        )
     # The hash includes admission constraints as well as the generation payload.
     packet["anchor_checks"] = {key: plan["facts"][key]["anchors"]
                                for key in material if plan["facts"][key].get("anchors")}
@@ -140,13 +156,23 @@ def _make_request(plan, groups, turns):
 
 
 def _validate_reply(packet, reply):
-    if not packet or not isinstance(reply, dict) or set(reply) != {"request_id", "text", "used_facts"}:
-        raise ValueError("Expected request_id, text and used_facts for the next turn")
+    if not packet or not isinstance(reply, dict) or set(reply) != set(packet["reply_format"]):
+        raise ValueError("Reply fields differ from the request's reply format")
     if reply["request_id"] != packet["request_id"]:
         raise ValueError("Reply belongs to another request")
     text = reply["text"]
     if not isinstance(text, str) or not text.strip():
         raise ValueError("Speech is empty")
+    if "wording" in packet:
+        phrase = reply["wording"]
+        if not isinstance(phrase, str) or not any(char.isalnum() for char in phrase):
+            raise ValueError("Wording must have a nonempty spoken phrase")
+        if packet["wording"]["phase"] == "start" and not text.endswith(phrase):
+            raise ValueError("Wording must be an exact suffix of spoken text")
+        if packet["wording"]["phase"] == "revise" and (
+            phrase not in text or phrase.strip() == packet["wording"]["spoken_tail"].strip()
+        ):
+            raise ValueError("Wording must locate a different phrase in spoken text")
     ids = reply["used_facts"]
     if not isinstance(ids, list) or any(not isinstance(i, str) for i in ids):
         raise ValueError("used_facts needs a list of IDs")
@@ -196,7 +222,10 @@ def result(path):
         return {
             "episode": plan["id"], "title": plan["title"], "previous": plan.get("previous", []),
             "complete": len(turns) == len(groups), "expected_turns": len(groups),
-            "body": "\n".join(a["text"] for _, a in turns),
+            "body": "".join(
+                ("\n" if index and packet.get("wording", {}).get("phase") != "revise" else "") + answer["text"]
+                for index, (packet, answer) in enumerate(turns)
+            ),
             "turns": [{"request": p, "reply": a} for p, a in turns],
             "rejected_replies": rejected, "semantic_review": "pending",
         }
