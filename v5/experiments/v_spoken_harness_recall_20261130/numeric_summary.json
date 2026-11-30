@@ -1,0 +1,22 @@
+{
+  "source_streams": 2,
+  "scenes": 3,
+  "matched_pairs": 3,
+  "exploratory_followups": 1,
+  "distinct_generation_calls": 13,
+  "completed_sessions": 7,
+  "committed_replies": 14,
+  "early_target_names_main": 0,
+  "exact_leading_overlap": 0,
+  "technical_rejections": 0,
+  "consensus_flow_gain_scenes": 1,
+  "consensus_flow_ties": 2,
+  "masked_ai_reviewers": 2,
+  "human_reviewers": 0,
+  "audio_evaluations": 0,
+  "verified_html_speech_blocks": 20,
+  "source_excerpt_rows": 13,
+  "cpu_tests_passed": 55,
+  "complete_prior_sessions_replayed": 42,
+  "adopted": false
+}

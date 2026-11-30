@@ -44,6 +44,12 @@ EVENT_FIRST_RULES = (
     "今の話と関係していれば、その入力に気づいたとき口に出る短い返事や反応を説明の前に置く。"
     "分かっている範囲で返してから、続ける必要のある話を進める。関係のない入力ならそのまま話す。"
 )
+RECALL_RULES = {
+    "search": "覚えている具体を話し始めてから、名前を探して声が途中で止まるところまで。手がかりを一つ口にして、短い探りを最後に残す。名前や候補は補わない。",
+    "resolved": "直前に実際に口にした言葉を受けて、思い出した名前を今出た声で続ける。手がかりは繰り返さず、分かった範囲だけ話す。",
+    "tentative": "直前に探した言葉に心当たりが出たところを声にする。その名前は確定せず、覚えている具体を続ける。",
+    "unresolved": "直前に探した名前は出てこなかった。その空白を声にして、名前や別の候補を補わず、確かに分かるところから続ける。",
+}
 ACTOR_NOTES = {
     "speaker": "しゃべっている自分が経験したこと",
     "reported": "自分が別の人について聞いたこと",
@@ -158,7 +164,7 @@ def _make_request(plan, groups, turns, event=None):
     policy = plan.get("delivery", "reference")
     uses_moves = policy != "plain"
     task = RULES if uses_moves else PLAIN_RULES
-    if policy in {"experience-v1", "live-restart-v1", "turn-pivots-v1"}:
+    if policy in {"experience-v1", "live-restart-v1", "turn-pivots-v1", "recall-v1"}:
         task = EXPERIENCE_RULES
         for key, value in material.items():
             data = plan["facts"][key]
@@ -201,9 +207,10 @@ def _make_request(plan, groups, turns, event=None):
             "Return the exact phrase in text where the speaker revises the spoken tail. "
             "The complete spoken text, including this phrase, belongs in text."
         )
-    if policy == "turn-pivots-v1":
+    if policy in {"turn-pivots-v1", "recall-v1"}:
         for key, value in material.items():
             value["text"] = plan["facts"][key].get("spoken_text", value["text"])
+    if policy == "turn-pivots-v1":
         by_id = {move["id"]: move for move in moves}
         pivots = [
             {"from_move": beat["after"], "to_move": beat["id"],
@@ -214,6 +221,13 @@ def _make_request(plan, groups, turns, event=None):
         if pivots:
             packet["turn_pivots"] = pivots
             packet["task"] += TURN_PIVOT_RULES
+    if policy == "recall-v1":
+        for beat in groups[seq]:
+            if "recall" in beat:
+                packet["recall"] = {"state": beat["recall"], "move_id": beat["id"]}
+                if beat["recall"] != "search":
+                    packet["recall"]["respond_to_move"] = beat["after"]
+                packet["task"] += RECALL_RULES[beat["recall"]]
     if event is not None:
         packet["live_event"] = event
         packet["task"] += EVENT_CONTEXT_RULES

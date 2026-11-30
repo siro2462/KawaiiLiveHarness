@@ -17,7 +17,8 @@ MOVES = {
 }
 FACT_STATUSES = {"stated", "qualified", "provisional"}
 STANDPOINTS = {"speaker", "reported", "unspecified"}
-DELIVERIES = ("reference", "plain", "experience-v1", "live-restart-v1", "turn-pivots-v1")
+DELIVERIES = ("reference", "plain", "experience-v1", "live-restart-v1", "turn-pivots-v1", "recall-v1")
+RECALL_STATES = {"resolved": "stated", "tentative": "qualified", "unresolved": "qualified"}
 TURN_PIVOTS = {
     "replace_estimate": "先に口をついた概算が聞こえた直後に、思い出した概数へ切り替える。前後の値とそれぞれの確かさを残す。",
     "narrow_claim": "先に出た大づかみな言い方がどこまで当てはまるか、その場で範囲を狭める。後の言い方の留保を残す。",
@@ -34,7 +35,7 @@ ORAL_CUES = {
 }
 FACT_FIELDS = {"text", "status", "qualifiers", "anchors", "provenance",
                "standpoint", "time", "foreground", "spoken_text"}
-BEAT_FIELDS = {"id", "move", "facts", "after", "split_before", "oral", "pivot"}
+BEAT_FIELDS = {"id", "move", "facts", "after", "split_before", "oral", "pivot", "recall"}
 PLAN_FIELDS = {"schema", "id", "title", "previous", "boundaries", "facts", "beats", "provenance",
                "scene", "delivery", "event_delivery"}
 
@@ -112,6 +113,12 @@ def validate_plan(plan):
             raise ValueError(f"Duplicate or unknown facts at {key}")
         if not ids and move != "open":
             raise ValueError(f"Move {key} must have grounding")
+        if "recall" in beat:
+            state = _text(beat["recall"], "recall state")
+            if move != "recall" or (state != "search" and state not in RECALL_STATES):
+                raise ValueError(f"Unknown recall state or move at {key}")
+            if state != "search" and any(facts[f]["status"] != RECALL_STATES[state] for f in ids):
+                raise ValueError(f"Recall outcome disagrees with the fact certainty at {key}")
         if move == "repair" and after is None:
             raise ValueError(f"Repair {key} needs the utterance to repair")
         for fact_id in ids:
@@ -143,6 +150,20 @@ def request_groups(plan):
         groups[-1].append(beat)
     for index, group in enumerate(groups):
         local_ids = {beat["id"] for beat in group}
+        recall_moves = [beat for beat in group if "recall" in beat]
+        if len(recall_moves) > 1:
+            raise ValueError("Only one recall state can be active per turn")
+        if recall_moves:
+            beat = recall_moves[0]
+            if beat["recall"] == "search":
+                following = groups[index + 1][0] if index + 1 < len(groups) else {}
+                if beat is not group[-1] or following.get("recall") not in RECALL_STATES or following["after"] != beat["id"]:
+                    raise ValueError("A recall search needs an adjacent outcome")
+                earlier_facts = {fact for prior in groups[:index + 1] for row in prior for fact in row.get("facts", [])}
+                if earlier_facts.intersection(following["facts"]):
+                    raise ValueError("A recall outcome fact is already available before the search")
+            elif not beat.get("split_before") or groups[index - 1][-1].get("recall") != "search":
+                raise ValueError("A recall outcome needs an immediately preceding search")
         if any("pivot" in beat and beat["after"] not in local_ids for beat in group):
             raise ValueError("A turn pivot needs both moves in the same utterance")
         if group[0].get("oral") == "phrase-revise" and group[-1].get("oral") == "phrase-start":

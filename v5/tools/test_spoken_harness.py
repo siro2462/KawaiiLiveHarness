@@ -376,6 +376,48 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "differs from its receipt"):
             session.request(self.db)
 
+    def test_recall_exposes_outcome_only_after_the_committed_clue(self):
+        plan = {"schema": "spoken-turn-v1", "id": "recall", "title": "名前を思い出す",
+                "delivery": "recall-v1", "facts": {
+                    "clue": {"text": "駅のそばにあった店", "status": "stated"},
+                    "name": {"text": "店の名前は山茶花屋だったかもしれない", "spoken_text": "候補：山茶花屋",
+                             "status": "qualified", "anchors": ["山茶花屋"]}},
+                "beats": [{"id": "s", "move": "recall", "facts": ["clue"], "recall": "search"},
+                          {"id": "a", "move": "recall", "facts": ["name"], "recall": "tentative",
+                           "after": "s", "split_before": True}]}
+        session.init(self.db, plan)
+        first = session.request(self.db)
+        self.assertEqual(first["recall"], {"state": "search", "move_id": "s"})
+        self.assertNotIn("山茶花屋", json.dumps(first, ensure_ascii=False))
+        emitted = "駅のそばにあってさ、あの……名前なんだっけ。"
+        session.submit(self.db, reply(first, emitted, ["clue"]))
+        second = session.request(self.db)
+        self.assertEqual(second["recall"], {"state": "tentative", "move_id": "a", "respond_to_move": "s"})
+        self.assertEqual(second["committed"][0]["text"], emitted)
+        self.assertEqual(second["memory"]["name"]["status"], "qualified")
+        self.assertEqual(second["memory"]["name"]["text"], "候補：山茶花屋")
+        session.submit(self.db, reply(second, "あ、山茶花屋だった気がする。", ["name"]))
+        self.assertTrue(session.result(self.db)["complete"])
+
+        plan["beats"][0]["facts"].append("name")
+        with self.assertRaisesRegex(ValueError, "already available"):
+            request_groups(plan)
+        plan["beats"][0]["facts"].remove("name")
+        plan["beats"][1]["recall"] = "resolved"
+        with self.assertRaisesRegex(ValueError, "fact certainty"):
+            request_groups(plan)
+        plan["facts"]["name"]["status"] = "stated"
+        plan["beats"][1].pop("split_before")
+        with self.assertRaisesRegex(ValueError, "Only one recall state"):
+            request_groups(plan)
+
+    def test_recall_policy_is_neutral_without_a_search(self):
+        base = compile_reference(memory(), source())
+        session.init(self.db, base | {"delivery": "recall-v1"})
+        other = self.dir / "quiet.sqlite"
+        session.init(other, base | {"delivery": "experience-v1"})
+        self.assertEqual(session.request(self.db), session.request(other))
+
     def test_invalid_standpoint_time_and_oral_cue(self):
         for field, value in (("standpoint", "narrator"), ("time", " "), ("foreground", [])):
             candidate = memory()
