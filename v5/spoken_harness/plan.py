@@ -17,7 +17,8 @@ MOVES = {
 }
 FACT_STATUSES = {"stated", "qualified", "provisional"}
 STANDPOINTS = {"speaker", "reported", "unspecified"}
-DELIVERIES = ("reference", "plain", "experience-v1", "live-restart-v1", "turn-pivots-v1", "recall-v1")
+DELIVERIES = ("reference", "plain", "experience-v1", "live-restart-v1",
+              "turn-pivots-v1", "recall-v1", "composed-v1")
 RECALL_STATES = {"resolved": "stated", "tentative": "qualified", "unresolved": "qualified"}
 TURN_PIVOTS = {
     "replace_estimate": "先に口をついた概算が聞こえた直後に、思い出した概数へ切り替える。前後の値とそれぞれの確かさを残す。",

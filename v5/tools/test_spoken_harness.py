@@ -418,6 +418,51 @@ class HarnessTests(unittest.TestCase):
         session.init(other, base | {"delivery": "experience-v1"})
         self.assertEqual(session.request(self.db), session.request(other))
 
+    def test_composed_session_keeps_the_undirected_start_and_uses_both_local_moves(self):
+        plan = {"schema": "spoken-turn-v1", "id": "together", "title": "店の話",
+                "facts": {
+                    "intro": {"text": "外を歩いた", "status": "stated"},
+                    "clue": {"text": "坂の途中で見た店", "status": "stated"},
+                    "name": {"text": "風待ち屋", "status": "stated"},
+                    "expect": {"text": "休みだと思った", "status": "qualified"},
+                    "finding": {"text": "閉まっていたのは別の入口だった", "status": "stated"},
+                },
+                "beats": [
+                    {"id": "intro", "move": "say", "facts": ["intro"]},
+                    {"id": "seek", "move": "recall", "facts": ["clue"], "recall": "search",
+                     "after": "intro", "split_before": True},
+                    {"id": "found", "move": "recall", "facts": ["name"], "recall": "resolved",
+                     "after": "seek", "split_before": True},
+                    {"id": "expect", "move": "reflect", "facts": ["expect"]},
+                    {"id": "finding", "move": "say", "facts": ["finding"],
+                     "after": "expect", "pivot": "counter_expectation"},
+                ]}
+        control = self.dir / "plain experience.sqlite"
+        session.init(control, plan | {"delivery": "experience-v1"})
+        session.init(self.db, plan | {"delivery": "composed-v1"})
+        intro = session.request(self.db)
+        self.assertEqual(intro, session.request(control))
+        session.submit(self.db, reply(intro, "外を歩いてきた。", ["intro"]))
+        search = session.request(self.db)
+        self.assertNotIn("風待ち屋", json.dumps(search, ensure_ascii=False))
+        self.assertEqual(search["recall"]["state"], "search")
+        self.assertNotIn("turn_pivots", search)
+        actual = "坂の途中の店、あの……どこだっけ。"
+        session.submit(self.db, reply(search, actual, ["clue"]))
+        event = {"id": "hint", "kind": "chat", "provenance": "simulated",
+                 "after_request_id": search["request_id"], "text": "風待ち屋？"}
+        session.record_event(self.db, event)
+        following = session.request(self.db)
+        self.assertEqual(following["committed"][-1]["text"], actual)
+        self.assertEqual(following["live_event"], event)
+        self.assertEqual(following["recall"]["state"], "resolved")
+        self.assertEqual(following["turn_pivots"][0]["to_facts"], ["finding"])
+        session.submit(self.db, reply(following, "あ、風待ち屋ね。休みかと思ったけど、閉まってたのは別の入口。",
+                                       ["name", "expect", "finding"]))
+        final = session.result(self.db)
+        self.assertTrue(final["complete"])
+        self.assertEqual(final["turns"][-1]["request"], following)
+
     def test_invalid_standpoint_time_and_oral_cue(self):
         for field, value in (("standpoint", "narrator"), ("time", " "), ("foreground", [])):
             candidate = memory()

@@ -164,7 +164,7 @@ def _make_request(plan, groups, turns, event=None):
     policy = plan.get("delivery", "reference")
     uses_moves = policy != "plain"
     task = RULES if uses_moves else PLAIN_RULES
-    if policy in {"experience-v1", "live-restart-v1", "turn-pivots-v1", "recall-v1"}:
+    if policy in {"experience-v1", "live-restart-v1", "turn-pivots-v1", "recall-v1", "composed-v1"}:
         task = EXPERIENCE_RULES
         for key, value in material.items():
             data = plan["facts"][key]
@@ -207,10 +207,10 @@ def _make_request(plan, groups, turns, event=None):
             "Return the exact phrase in text where the speaker revises the spoken tail. "
             "The complete spoken text, including this phrase, belongs in text."
         )
-    if policy in {"turn-pivots-v1", "recall-v1"}:
+    if policy in {"turn-pivots-v1", "recall-v1", "composed-v1"}:
         for key, value in material.items():
             value["text"] = plan["facts"][key].get("spoken_text", value["text"])
-    if policy == "turn-pivots-v1":
+    if policy in {"turn-pivots-v1", "composed-v1"}:
         by_id = {move["id"]: move for move in moves}
         pivots = [
             {"from_move": beat["after"], "to_move": beat["id"],
@@ -221,7 +221,7 @@ def _make_request(plan, groups, turns, event=None):
         if pivots:
             packet["turn_pivots"] = pivots
             packet["task"] += TURN_PIVOT_RULES
-    if policy == "recall-v1":
+    if policy in {"recall-v1", "composed-v1"}:
         for beat in groups[seq]:
             if "recall" in beat:
                 packet["recall"] = {"state": beat["recall"], "move_id": beat["id"]}
