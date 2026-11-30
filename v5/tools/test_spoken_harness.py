@@ -194,6 +194,64 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "adjacent revision"):
             compile_reference(memory(), annotated)
 
+    def test_turn_pivot_adds_a_relationship_without_changing_the_facts(self):
+        annotated = source(split=False)
+        annotated["spans"][-1]["pivot"] = "narrow_claim"
+        plan = compile_reference(memory() | {"delivery": "turn-pivots-v1"}, annotated)
+        session.init(self.db, plan)
+        treatment = session.request(self.db)
+        control_db = self.dir / "pivot control.sqlite"
+        session.init(control_db, plan | {"delivery": "experience-v1"})
+        control = session.request(control_db)
+        self.assertEqual(treatment["turn_pivots"], [{
+            "from_move": "g", "to_move": "r",
+            "from_facts": ["guess"], "to_facts": ["repair"],
+            "change": "先に出た大づかみな言い方がどこまで当てはまるか、その場で範囲を狭める。後の言い方の留保を残す。",
+        }])
+        self.assertEqual(
+            {k: v for k, v in treatment.items() if k not in {"turn_pivots", "task", "request_id"}},
+            {k: v for k, v in control.items() if k not in {"task", "request_id"}},
+        )
+        self.assertNotIn("原文の", json.dumps(treatment, ensure_ascii=False))
+        session.submit(self.db, reply(treatment, "え、入口……っていうか、裏口かも。", ["guess", "repair"]))
+        self.assertTrue(session.result(self.db)["complete"])
+
+    def test_turn_pivot_references_two_grounded_moves_in_one_group(self):
+        annotated = source(split=True)
+        annotated["spans"][-1]["pivot"] = "narrow_claim"
+        with self.assertRaisesRegex(ValueError, "same utterance"):
+            compile_reference(memory(), annotated)
+        annotated["spans"][-1]["split_before"] = False
+        annotated["spans"][-1]["pivot"] = "invent"
+        with self.assertRaisesRegex(ValueError, "Unknown turn pivot"):
+            compile_reference(memory(), annotated)
+
+        missed = compile_reference(memory(), source(split=False))
+        missed["beats"].insert(0, {"id": "open", "move": "open", "facts": []})
+        missed["beats"][1].update(after="open", pivot="embody")
+        with self.assertRaisesRegex(ValueError, "two grounded moves"):
+            request_groups(missed)
+
+    def test_turn_pivots_preserve_original_memory_and_project_spoken_content(self):
+        original = memory()
+        original["facts"]["guess"]["spoken_text"] = "場所の候補は入口の前"
+        plan = compile_reference(original | {"delivery": "turn-pivots-v1"}, source(split=False))
+        session.init(self.db, plan)
+        request = session.request(self.db)
+        self.assertEqual(plan["facts"]["guess"]["text"], "入口の前かと思った")
+        self.assertEqual(request["memory"]["guess"]["text"], "場所の候補は入口の前")
+        self.assertEqual(request["memory"]["guess"]["status"], "provisional")
+        self.assertEqual(request["anchor_checks"]["guess"], ["入口"])
+        comparison = self.dir / "unchanged.sqlite"
+        session.init(comparison, plan | {"delivery": "experience-v1"})
+        previous = session.request(comparison)
+        self.assertEqual(previous["memory"]["guess"]["text"], "入口の前かと思った")
+        self.assertEqual(previous["memory"]["repair"], request["memory"]["repair"])
+        self.assertEqual(previous["moves"], request["moves"])
+        plan["facts"]["guess"]["spoken_text"] = ""
+        with self.assertRaisesRegex(ValueError, "spoken_text"):
+            request_groups(plan)
+
     def test_invalid_standpoint_time_and_oral_cue(self):
         for field, value in (("standpoint", "narrator"), ("time", " "), ("foreground", [])):
             candidate = memory()

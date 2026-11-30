@@ -1,0 +1,21 @@
+{
+  "source_streams": 3,
+  "scenes": 3,
+  "matched_pairs": 3,
+  "additional_exploratory_outputs": 2,
+  "completed_sessions": 8,
+  "committed_replies": 8,
+  "technical_rejections": 0,
+  "other_stream_transfer_scenes": 2,
+  "reference_excerpt_rows": 7,
+  "verified_html_text_blocks": 14,
+  "fully_highlighted_text_blocks": 11,
+  "masked_ai_reviewers": 2,
+  "human_reviewers": 0,
+  "audio_evaluations": 0,
+  "cpu_tests_passed": 49,
+  "completed_legacy_sessions_replayed": 21,
+  "projected_request_reconstructions_exact": 2,
+  "exact_leading_repetitions": 1,
+  "new_ship_default": false
+}

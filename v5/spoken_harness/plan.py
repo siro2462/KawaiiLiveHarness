@@ -17,7 +17,12 @@ MOVES = {
 }
 FACT_STATUSES = {"stated", "qualified", "provisional"}
 STANDPOINTS = {"speaker", "reported", "unspecified"}
-DELIVERIES = ("reference", "plain", "experience-v1", "live-restart-v1")
+DELIVERIES = ("reference", "plain", "experience-v1", "live-restart-v1", "turn-pivots-v1")
+TURN_PIVOTS = {
+    "replace_estimate": "先に口をついた概算が聞こえた直後に、思い出した概数へ切り替える。前後の値とそれぞれの確かさを残す。",
+    "narrow_claim": "先に出た大づかみな言い方がどこまで当てはまるか、その場で範囲を狭める。後の言い方の留保を残す。",
+    "embody": "先の感想を説明し直さず、そのとき体がどう動いたかを続く具体で口にする。感じた位置や程度を作らない。",
+}
 ORAL_CUES = {
     "reentry": "直前の話を受けて口を開く短い声を先に出す。言い出しが一度つっかえても残し、そのまま次の場面へ。",
     "search": "記憶を探すごく短い声が出てから、思い出せた具体を口にする。探している理由の説明は省く。",
@@ -26,8 +31,9 @@ ORAL_CUES = {
     "phrase-start": "前の話を受けて内容に入り、いまその場で選びかけた言葉を短く残す。話題が分かるところまで口にして、まだ言い切らない。",
     "phrase-revise": "直前に実際に口にした語句に反応し、今の言い方を直して続きを口にする。事実の修正か表現の修正かは渡された記憶の範囲で決める。",
 }
-FACT_FIELDS = {"text", "status", "qualifiers", "anchors", "provenance", "standpoint", "time", "foreground"}
-BEAT_FIELDS = {"id", "move", "facts", "after", "split_before", "oral"}
+FACT_FIELDS = {"text", "status", "qualifiers", "anchors", "provenance",
+               "standpoint", "time", "foreground", "spoken_text"}
+BEAT_FIELDS = {"id", "move", "facts", "after", "split_before", "oral", "pivot"}
 PLAN_FIELDS = {"schema", "id", "title", "previous", "boundaries", "facts", "beats", "provenance", "scene", "delivery"}
 
 
@@ -68,7 +74,7 @@ def validate_plan(plan):
         _texts(fact.get("anchors", []), "anchor alternatives")
         if _text(fact.get("standpoint", "unspecified"), "standpoint") not in STANDPOINTS:
             raise ValueError(f"Unknown standpoint for {key}")
-        for field in ("time", "foreground"):
+        for field in ("time", "foreground", "spoken_text"):
             if field in fact:
                 _text(fact[field], field)
 
@@ -93,6 +99,11 @@ def validate_plan(plan):
             raise ValueError(f"An actual-speech boundary requires a reference at {key}")
         if beat.get("oral") == "pickup" and not split:
             raise ValueError(f"A pickup requires an actual-speech boundary at {key}")
+        if "pivot" in beat:
+            if _text(beat["pivot"], "pivot") not in TURN_PIVOTS:
+                raise ValueError(f"Unknown turn pivot at {key}")
+            if after is None or not ids or not seen[after].get("facts"):
+                raise ValueError(f"A turn pivot requires two grounded moves at {key}")
         if len(set(ids)) != len(ids) or not set(ids) <= set(facts):
             raise ValueError(f"Duplicate or unknown facts at {key}")
         if not ids and move != "open":
@@ -127,6 +138,9 @@ def request_groups(plan):
             groups.append([])
         groups[-1].append(beat)
     for index, group in enumerate(groups):
+        local_ids = {beat["id"] for beat in group}
+        if any("pivot" in beat and beat["after"] not in local_ids for beat in group):
+            raise ValueError("A turn pivot needs both moves in the same utterance")
         if group[0].get("oral") == "phrase-revise" and group[-1].get("oral") == "phrase-start":
             raise ValueError("A turn cannot begin and revise two phrases")
         for beat in group:

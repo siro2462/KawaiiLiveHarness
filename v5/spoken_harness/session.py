@@ -6,7 +6,7 @@ from pathlib import Path
 import sqlite3
 from urllib.parse import quote
 
-from .plan import MOVES, ORAL_CUES, request_groups
+from .plan import MOVES, ORAL_CUES, TURN_PIVOTS, request_groups
 
 RULES = (
     "配信中の話す言葉だけ。下の運びを、一人がいま思い出しながらしゃべるひと続きの声にする。"
@@ -29,6 +29,12 @@ LIVE_RESTART_RULES = (
     "次に来る語を決める前に口が動く一拍なので、文を整えるときに消さない。"
     "言い直した後は、その内容を同じ意味の完成文でもう一度説明せず、続きを話す。"
     "口の動きが指定されていない箇所は、普段の調子で進める。"
+)
+TURN_PIVOT_RULES = (
+    "同じ一息の中で、前の言葉を聞いた自分が、その場で次の言葉を選ぶ。"
+    "先の言葉の内容は、短くても聞き手に分かる状態で残す。"
+    "どこで話が変わったか、その場所で短い声や切り返しが出てよい。"
+    "後の記憶はその切り返しと一緒に話して、つなぎや考えた理由を説明しない。"
 )
 ACTOR_NOTES = {
     "speaker": "しゃべっている自分が経験したこと",
@@ -105,7 +111,7 @@ def _make_request(plan, groups, turns):
     policy = plan.get("delivery", "reference")
     uses_moves = policy != "plain"
     task = RULES if uses_moves else PLAIN_RULES
-    if policy in {"experience-v1", "live-restart-v1"}:
+    if policy in {"experience-v1", "live-restart-v1", "turn-pivots-v1"}:
         task = EXPERIENCE_RULES
         for key, value in material.items():
             data = plan["facts"][key]
@@ -148,6 +154,19 @@ def _make_request(plan, groups, turns):
             "Return the exact phrase in text where the speaker revises the spoken tail. "
             "The complete spoken text, including this phrase, belongs in text."
         )
+    if policy == "turn-pivots-v1":
+        for key, value in material.items():
+            value["text"] = plan["facts"][key].get("spoken_text", value["text"])
+        by_id = {move["id"]: move for move in moves}
+        pivots = [
+            {"from_move": beat["after"], "to_move": beat["id"],
+             "from_facts": by_id[beat["after"]]["facts"], "to_facts": beat["facts"],
+             "change": TURN_PIVOTS[beat["pivot"]]}
+            for beat in groups[seq] if "pivot" in beat
+        ]
+        if pivots:
+            packet["turn_pivots"] = pivots
+            packet["task"] += TURN_PIVOT_RULES
     # The hash includes admission constraints as well as the generation payload.
     packet["anchor_checks"] = {key: plan["facts"][key]["anchors"]
                                for key in material if plan["facts"][key].get("anchors")}

@@ -1,0 +1,7 @@
+# Grounded changes within an utterance
+
+The optional harness profile links two grounded moves in the same model call. It can express a change of estimate, a narrowing of scope, or a shift from appraisal to what happened physically. It also supports a short authored speaking view while keeping the original memory, certainty and fact IDs in the plan. Previous profiles keep their request format.
+
+Three matched pairs used the same memory, preceding speech, move order and model. Two pairs came from additional source streams. The relation restored the reference order in a numerical recall and retained a concrete posture contrast in a physical scene. A scope-correction scene still reported the earlier answer instead of speaking it directly. In two exploratory follow-ups, only the factual prose changed to a shorter delivery view. The scope correction switched directly from the initial response to the qualification. The numerical recall also sounded less explanatory locally, but began with one exact repeat of preceding speech. Both generated requests can be reconstructed exactly while retaining the original memory fields.
+
+Two masked AI text reviewers assessed eight utterances from three streams. One draw per condition, researcher-authored links, no human or audio assessment. The approach remains opt-in. Forty-nine CPU tests, twenty-one previous session replays and fourteen local HTML text blocks verified.
