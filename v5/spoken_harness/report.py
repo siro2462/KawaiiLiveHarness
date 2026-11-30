@@ -20,6 +20,7 @@ th { background: #f3f6fa; }
 .speech + .speech { margin-top: .55rem; }
 .speech.joined { display: inline; }
 mark { color: inherit; background: transparent; }
+.live-input { background: #f3f6fa; border-left: .2rem solid #738ca8; padding: .4rem .55rem; margin: .55rem 0; }
 """ + "".join(f".{k} {{ background: {v}; }}\n" for k, v in PALETTE.items())
 
 
@@ -64,6 +65,7 @@ def _speech(key, body, spans, expected, joined=False):
 
 def render_comparison(manifest, base_dir, destination):
     sections, nav, expected = [], [], {}
+    event_count = 0
     scenes = manifest["scenes"]
     if not scenes:
         raise ValueError("At least one comparison scene is required")
@@ -88,6 +90,14 @@ def render_comparison(manifest, base_dir, destination):
                 raise ValueError("Annotations must cover every committed turn")
             cells = []
             for k, (turn, spans) in enumerate(zip(final["turns"], annotations), 1):
+                event = turn["request"].get("live_event")
+                if event is not None:
+                    label = "コメント" if event["kind"] == "chat" else "観測"
+                    if event["provenance"] == "simulated":
+                        label = "模擬" + label
+                    event_text = _speech(f"{idx}:{j}:event:{k}", event["text"], None, expected)
+                    cells.append(f'<aside class="live-input"><strong>{label}</strong>{event_text}</aside>')
+                    event_count += 1
                 phase = turn["request"].get("wording", {}).get("phase")
                 if phase == "start":
                     cells.append('<div class="speech">')
@@ -126,4 +136,7 @@ def render_comparison(manifest, base_dir, destination):
         raise ValueError("HTML does not reproduce all compared speech")
     with Path(destination).open("xb") as output:
         output.write(html.encode("utf-8"))
-    return {"scenes": len(scenes), "speech_blocks_verified": len(expected)}
+    receipt = {"scenes": len(scenes), "speech_blocks_verified": len(expected) - event_count}
+    if event_count:
+        receipt["input_blocks_verified"] = event_count
+    return receipt

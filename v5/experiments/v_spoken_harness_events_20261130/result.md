@@ -1,0 +1,7 @@
+# Timed external inputs between spoken turns
+
+The optional session input path associates a chat message or observation with an accepted prior utterance. It binds the exact input and its declared provenance to the next request. Duplicate delivery of the same input is idempotent, and a reply to a pre-event request cannot be committed after the input changes that request. The comparison renderer displays the input before the corresponding response. Archived event-free packets replay unchanged.
+
+Two topics shared the same committed introduction across an event-free control, a contextual event, and the same event with an instruction to acknowledge related input first. A third, exploratory comparison used an unrelated question in the same context. The studio scene contained direct acknowledgments with both input treatments, but reviewers also credited a fluent control without input. In the display-status scene, both AI reviewers preferred the shorter response to contextual input. The reply-first variant repeated the observation. Neither asserted that the underlying operation had definitely succeeded or failed. In the exploratory relevance check, only the context variant answered the unrelated question.
+
+Ten distinct model replies, eight sessions and six simulated-input exposures. Two masked AI text reviewers, one draw per cell. Human, audio and actual live integration were not evaluated. Fifty-three CPU tests passed, thirty-four prior sessions replayed and twenty-eight comparison blocks were verified locally. Default adoption remains open.

@@ -51,6 +51,9 @@ def main(argv=None):
     submit = subs.add_parser("submit")
     submit.add_argument("session")
     submit.add_argument("reply")
+    event = subs.add_parser("record-event", help="Attach an external input after a committed utterance")
+    event.add_argument("session")
+    event.add_argument("event")
     run = subs.add_parser("advance", help="Run one explicitly selected local JSON worker")
     run.add_argument("session")
     run.add_argument("--timeout", type=float, default=120)
@@ -70,6 +73,8 @@ def main(argv=None):
         emit(session.submit(args.session, read(args.reply)))
     elif args.command == "result":
         emit(session.result(args.session), args.output)
+    elif args.command == "record-event":
+        emit(session.record_event(args.session, read(args.event)))
     elif args.command == "audit-history":
         emit(session.audit_history(args.session), args.output)
     else:

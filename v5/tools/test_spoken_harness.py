@@ -1,8 +1,10 @@
 """Boundary tests for exact reference compilation and live speech handoff."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from copy import deepcopy
 from pathlib import Path
 import json
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -161,6 +163,9 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 session.submit(self.db, invalid)
         session.submit(self.db, start | {"wording": "入口の前……"})
+        with self.assertRaisesRegex(ValueError, "whole utterance"):
+            session.record_event(self.db, {"id": "input", "kind": "chat", "provenance": "simulated",
+                                           "text": "どこ？", "after_request_id": opening["request_id"]})
         continuation = session.request(self.db)
         self.assertEqual(continuation["wording"], {"phase": "revise", "spoken_tail": "入口の前……"})
         self.assertEqual(continuation["committed"], [{"text": prefix, "moves": ["g"]}])
@@ -307,6 +312,69 @@ class HarnessTests(unittest.TestCase):
         no_overlap = session.audit_history(quiet)
         self.assertEqual(no_overlap["exact_leading_overlaps"], [])
         self.assertFalse(no_overlap["complete"])
+
+    def test_live_event_follows_actual_speech_and_invalidates_the_old_pending_request(self):
+        plan = compile_reference(memory() | {"event_delivery": "reply_first"}, source())
+        session.init(self.db, plan)
+        first = session.request(self.db)
+        event = {"id": "example", "kind": "chat", "provenance": "simulated",
+                 "text": "入口のこと？", "after_request_id": first["request_id"]}
+        with self.assertRaisesRegex(ValueError, "latest committed"):
+            session.record_event(self.db, event)
+        self.assertNotIn("live_event", first)
+        session.submit(self.db, reply(first, "え、入口の前だったかな。", ["guess"]))
+        pending = session.request(self.db)
+        with self.assertRaisesRegex(ValueError, "latest committed"):
+            session.record_event(self.db, event | {"after_request_id": "not the previous request"})
+        self.assertEqual(session.record_event(self.db, event),
+                         {"turn": 2, "event_id": "example", "already_recorded": False})
+        self.assertTrue(session.record_event(self.db, event)["already_recorded"])
+        with self.assertRaisesRegex(ValueError, "already in use"):
+            session.record_event(self.db, event | {"text": "別の入力"})
+        with self.assertRaisesRegex(ValueError, "already attached"):
+            session.record_event(self.db, event | {"id": "another"})
+        after = session.request(self.db)
+        self.assertEqual(after["live_event"], event)
+        self.assertIn(session.EVENT_FIRST_RULES, after["task"])
+        self.assertEqual(after["committed"], pending["committed"])
+        self.assertEqual(after["memory"], pending["memory"])
+        with self.assertRaisesRegex(ValueError, "another request"):
+            session.submit(self.db, reply(pending, "いや、裏口だったかも。", ["repair"]))
+        self.assertEqual(session.request(self.db), after)
+        session.submit(self.db, reply(after, "あ、裏口のほうだったかも。", ["repair"]))
+        self.assertTrue(session.record_event(self.db, event)["already_recorded"])
+        self.assertEqual(session.result(self.db)["turns"][-1]["request"], after)
+        self.assertEqual(session.result(self.db)["rejected_replies"], 1)
+        self.assertIsNone(session.request(self.db))
+        scene = {"title": "比較", "reference": {"text": "参考"},
+                 "versions": [{"label": "発話", "session": self.db.name}]}
+        html = self.dir / "event.html"
+        self.assertEqual(render_comparison({"scenes": [scene]}, self.dir, html),
+                         {"scenes": 1, "speech_blocks_verified": 4, "input_blocks_verified": 1})
+        content = html.read_text(encoding="utf-8")
+        self.assertLess(content.index("模擬コメント"), content.index("あ、裏口のほうだったかも。"))
+        self.assertIn("入口のこと？", content)
+
+    def test_context_event_is_optional_and_can_extend_a_legacy_database(self):
+        plan = compile_reference(memory(), source())
+        session.init(self.db, plan)
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.execute("DROP TABLE live_events")
+        previous = session.request(self.db)
+        session.submit(self.db, reply(previous, "入口だったかな。", ["guess"]))
+        event = {"id": "display", "kind": "observation", "provenance": "observed",
+                 "text": "案内の表示が変わった。", "after_request_id": previous["request_id"]}
+        with self.assertRaisesRegex(ValueError, "Unknown live event kind"):
+            session.record_event(self.db, event | {"kind": "unknown"})
+        session.record_event(self.db, event)
+        packet = session.request(self.db)
+        self.assertEqual(packet["live_event"], event)
+        self.assertIn(session.EVENT_CONTEXT_RULES, packet["task"])
+        self.assertNotIn(session.EVENT_FIRST_RULES, packet["task"])
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.execute("UPDATE live_events SET event_id = 'different'")
+        with self.assertRaisesRegex(ValueError, "differs from its receipt"):
+            session.request(self.db)
 
     def test_invalid_standpoint_time_and_oral_cue(self):
         for field, value in (("standpoint", "narrator"), ("time", " "), ("foreground", [])):

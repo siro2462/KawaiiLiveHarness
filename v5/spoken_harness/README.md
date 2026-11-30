@@ -42,6 +42,17 @@ python -X utf8 -B -m unittest v5.tools.test_spoken_harness -v
 
 `from-surface` は既存の `v5.memory_db.surface.render_surface` の返り値を受け取り、既存選択器の順序、記憶の確かさ、履歴を保持する。この入口の自動対応は保守的。元操作の `REPAIR` は不確かな回想として扱う。実際に何を言い直したかは原文の注釈で定義する。
 
+## 発話の間に届いた入力
+
+次の発話を始める前に、コメントや画面などの観測を添えられる。ファイルの項目は `id`、`kind`（`chat` または `observation`）、`provenance`（`observed` または `simulated`）、`text`、直前に受理した発話の `after_request_id`。次の生成が残っている間だけ、直前の実発話に入力を一件結び付けられる。
+
+```powershell
+python -X utf8 -B -m v5.spoken_harness record-event session.sqlite input.json
+python -X utf8 -B -m v5.spoken_harness request session.sqlite --output next_with_event.json
+```
+
+`event_delivery` の既定値 `context` は入力を文脈として提示する。`reply_first` は、関係する入力を受けたときの短い返事を先に促す。入力の有無で次のリクエストIDが変わる。同じ入力IDと内容の再送は同じ記録として扱う。確定済みの発話はそのまま残る。比較HTMLでは受け付けた入力を応答の直前に表示し、模擬入力の表示を区別する。言いかけと言い直しで一続きの発話を作る途中の境界には入力を挿入しない。配信画面やサービスへの接続、発話中の割り込み、反応の意味の自動承認はこの入口の範囲外。
+
 ## 記憶と原文注釈の形式
 
 - 記憶の `schema` は `spoken-turn-v1`。 `id`、`title`、`facts` を指定する。任意の `previous` は、直前に聞こえた発話の配列。 `boundaries` は記憶の不確かさや、補ってはいけない内容の配列。

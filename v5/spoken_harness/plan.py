@@ -35,7 +35,8 @@ ORAL_CUES = {
 FACT_FIELDS = {"text", "status", "qualifiers", "anchors", "provenance",
                "standpoint", "time", "foreground", "spoken_text"}
 BEAT_FIELDS = {"id", "move", "facts", "after", "split_before", "oral", "pivot"}
-PLAN_FIELDS = {"schema", "id", "title", "previous", "boundaries", "facts", "beats", "provenance", "scene", "delivery"}
+PLAN_FIELDS = {"schema", "id", "title", "previous", "boundaries", "facts", "beats", "provenance",
+               "scene", "delivery", "event_delivery"}
 
 
 def _text(obj, name):
@@ -59,6 +60,8 @@ def validate_plan(plan):
     _text(plan.get("title"), "title")
     if plan.get("delivery", "reference") not in DELIVERIES:
         raise ValueError("Unknown delivery policy")
+    if plan.get("event_delivery", "context") not in ("context", "reply_first"):
+        raise ValueError("Unknown event delivery policy")
     _texts(plan.get("previous", []), "previous")
     _texts(plan.get("boundaries", []), "boundaries")
     facts = plan.get("facts")
