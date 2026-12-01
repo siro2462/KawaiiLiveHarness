@@ -7,6 +7,7 @@ import re
 CATEGORIES = {"出来事": "F", "望み・期待": "W", "反応": "R", "考え・評価": "T", "疑問・推測": "Q", "その後・今後": "P"}
 EPI = {"observed", "speaker_report", "speaker_reaction", "speaker_desire", "speaker_evaluation", "speaker_expectation", "uncertain_memory", "unverified_suspicion", "counterfactual", "unknown"}
 STATES = {"completed", "planned", "desired", "hypothetical", "habitual", "state", "unknown"}
+REACTION_TIMES = ("experience", "recall", "unknown")
 RELATIONS = {"reaction", "appraisal", "about", "answer", "comparison", "requires_context", "temporal_before"}
 
 
@@ -138,6 +139,8 @@ def normalize_document(doc, namespace, world_scope):
                 raise ValidationError("Duplicate local ID " + local)
             ids.add(local)
             text = required_text(item.get("内容"), "内容")
+            if item.get("reaction_time") is not None and item["reaction_time"] not in REACTION_TIMES:
+                raise ValidationError("Invalid reaction_time")
             origin = item.get("由来", "創作設定" if world_scope == "fictional" else "unknown")
             required_text(origin, "由来")
             quotes = item.get("原文根拠", [])

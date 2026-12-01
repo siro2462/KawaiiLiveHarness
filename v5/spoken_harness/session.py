@@ -144,6 +144,39 @@ def _state(db):
     return plan, groups, turns, events
 
 
+def _optional_reaction(plan, beat_ids, material, turns):
+    candidates = [row for row in plan.get("reactions", []) if row["move_id"] in beat_ids]
+    if not candidates:
+        return None
+    passed = set()
+    for packet, answer in turns:
+        passed.update(answer["used_facts"])
+        if "optional_reaction" in packet:
+            passed.add(packet["optional_reaction"]["reaction_id"])
+    for row in candidates:
+        reaction_id = row["reaction_id"]
+        if reaction_id in passed:
+            continue
+        cue = {key: row[key] for key in ("move_id", "event_fact_id", "reaction_id", "time")}
+        if reaction_id in material:
+            scope = plan["facts"][reaction_id]
+            cue["meaning"] = material[reaction_id]["text"]
+            cue["status"] = scope["status"]
+            if "time" in scope:
+                cue["fact_time"] = scope["time"]
+        else:
+            scope = row
+            cue["meaning"] = row["meaning"]
+        if scope.get("qualifiers"):
+            cue["qualifiers"] = scope["qualifiers"]
+        if "standpoint" in scope:
+            cue["perspective"] = ACTOR_NOTES[scope["standpoint"]]
+        if "knowledge_basis" in scope:
+            cue["knowledge_source"] = KNOWLEDGE_BASES[scope["knowledge_basis"]]
+        return cue
+    return None
+
+
 def _make_request(plan, groups, turns, event=None):
     seq = len(turns)
     if seq >= len(groups):
@@ -235,6 +268,17 @@ def _make_request(plan, groups, turns, event=None):
         packet["task"] += EVENT_CONTEXT_RULES
         if plan.get("event_delivery", "context") == "reply_first":
             packet["task"] += EVENT_FIRST_RULES
+    reaction = _optional_reaction(plan, beat_ids, material, turns)
+    if reaction is not None:
+        packet["optional_reaction"] = reaction
+        packet["task"] += (
+            "指定の運びでは、出来事に結び付いた反応を一言で出しても、そのまま判断や次の具体へ進んでもよい。"
+            "experienceは体験当時、recallは回想中、unknownは時点不明。その時点と確かさを保つ。"
+            "memoryの事実はすべて話す。"
+        )
+        packet["reply_format"]["reaction_span"] = (
+            "If you voiced the optional reaction, copy the exact words from text. Otherwise return null."
+        )
     # The hash includes admission constraints as well as the generation payload.
     packet["anchor_checks"] = {key: plan["facts"][key]["anchors"]
                                for key in material if plan["facts"][key].get("anchors")}
@@ -250,6 +294,10 @@ def _validate_reply(packet, reply):
     text = reply["text"]
     if not isinstance(text, str) or not text.strip():
         raise ValueError("Speech is empty")
+    if "optional_reaction" in packet and reply["reaction_span"] is not None:
+        span = reply["reaction_span"]
+        if not isinstance(span, str) or not any(c.isalnum() for c in span) or span not in text:
+            raise ValueError("reaction_span must be an exact spoken phrase in text or null")
     if "wording" in packet:
         phrase = reply["wording"]
         if not isinstance(phrase, str) or not any(char.isalnum() for char in phrase):
@@ -328,7 +376,7 @@ def result(path):
         db.execute("BEGIN")
         plan, groups, turns, _ = _state(db)
         rejected = db.execute("SELECT COUNT(*) FROM rejected").fetchone()[0]
-        return {
+        record = {
             "episode": plan["id"], "title": plan["title"], "previous": plan.get("previous", []),
             "complete": len(turns) == len(groups), "expected_turns": len(groups),
             "body": "".join(
@@ -338,6 +386,14 @@ def result(path):
             "turns": [{"request": p, "reply": a} for p, a in turns],
             "rejected_replies": rejected, "semantic_review": "pending",
         }
+        if plan.get("reactions"):
+            record["reaction_history"] = [
+                {"turn": p["turn"], "reaction_id": p["optional_reaction"]["reaction_id"],
+                 "move_id": p["optional_reaction"]["move_id"], "span": a["reaction_span"],
+                 "outcome": "omitted" if a["reaction_span"] is None else "reported_used"}
+                for p, a in turns if "optional_reaction" in p
+            ]
+        return record
 
 
 def audit_history(path):

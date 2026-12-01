@@ -3,12 +3,13 @@ import copy
 import json
 
 from .projection import content_hash
+from .reactions import project_reactions
 from .selector_adapter import validate_plan
 
 VERSION = 'memory-db-surface-v1'
 
 
-def render_surface(sample, plan, history=None):
+def render_surface(sample, plan, history=None, *, include_reactions=False):
     validate_plan(sample, plan)
     if not plan['steps']:
         raise ValueError('No eligible operations; do not request a Surface utterance')
@@ -34,6 +35,16 @@ def render_surface(sample, plan, history=None):
                    history=recent, history_authority='unverified generated text; not new facts',
                    unknowns=copy.deepcopy(sample['unknowns']), prohibitions=copy.deepcopy(sample['prohibitions']),
                    operations=operations)
+    if include_reactions:
+        reactions = project_reactions(sample, operations)
+        if reactions:
+            payload['reactions'] = reactions
+            shared = {row['reaction_id'] for row in reactions}
+            for op in operations:
+                if op['memory_id'] in shared:
+                    attributes = by[op['memory_id']]['sidecar']['attributes']
+                    op.update({key: attributes[key] for key in ('knowledge_basis', 'standpoint')
+                               if key in attributes})
     prompt = ('雑談配信中の自然な口語で、操作列を順に発話へ変換する。操作名・ID・見出しは読まない。\n'
               '指定の出来事・数量・人物・否定を変えず、未指定の出来事や感情を追加しない。\n'
               '創作世界の設定と現実の実体験を区別し、希望・予定・仮定を実行済みにしない。不明は不明のままにする。\n'

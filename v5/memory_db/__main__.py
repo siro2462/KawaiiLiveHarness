@@ -44,6 +44,8 @@ def main(argv=None):
     plan.add_argument("--snapshot", required=True)
     plan.add_argument("--revision", required=True)
     plan.add_argument("--backend", choices=("rhythm", "h06"), default="rhythm")
+    plan.add_argument("--include-reactions", action="store_true",
+                      help="Include grounded reaction associations in the Surface receipt")
     plan.add_argument("--output")
     args = parser.parse_args(argv)
     if args.command == "init" and Path(args.db).exists():
@@ -78,7 +80,8 @@ def main(argv=None):
             snapshot = db.load_snapshot(args.snapshot)
             sample = project_episode(snapshot, args.revision)
             selected = select_episode(sample, backend=args.backend)
-            emit({"sample": sample, "plan": selected, "surface_input": render_surface(sample, selected),
+            surface = render_surface(sample, selected, include_reactions=args.include_reactions)
+            emit({"sample": sample, "plan": selected, "surface_input": surface,
                   "generated": False, "model_calls": 0}, args.output)
 
 

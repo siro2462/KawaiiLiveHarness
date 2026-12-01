@@ -58,9 +58,9 @@ class EventLog:
         self.db.commit()
         return cursor.lastrowid
 
-    def record_input(self, revision_id, plan):
+    def record_input(self, revision_id, plan, *, include_reactions=False):
         sample = project_episode(self.snapshot, revision_id)
-        surface = render_surface(sample, plan, self.recent())
+        surface = render_surface(sample, plan, self.recent(), include_reactions=include_reactions)
         payload = dict(provenance=sample['provenance'], plan=plan, surface=surface,
                        input_sha256=digest(surface), semantic_status='unverified')
         return self._append('surface_input', payload), surface

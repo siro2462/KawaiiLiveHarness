@@ -43,7 +43,9 @@ FACT_FIELDS = {"text", "status", "qualifiers", "anchors", "provenance",
                "standpoint", "time", "foreground", "spoken_text", "knowledge_basis"}
 BEAT_FIELDS = {"id", "move", "facts", "after", "split_before", "oral", "pivot", "recall"}
 PLAN_FIELDS = {"schema", "id", "title", "previous", "boundaries", "facts", "beats", "provenance",
-               "scene", "delivery", "event_delivery"}
+               "scene", "delivery", "event_delivery", "reactions"}
+REACTION_FIELDS = {"move_id", "event_fact_id", "reaction_id", "time", "source_refs"}
+REACTION_CONTENT_FIELDS = {"meaning", "qualifiers", "standpoint", "knowledge_basis"}
 
 
 def _text(obj, name):
@@ -58,6 +60,50 @@ def _texts(values, name):
     for value in values:
         _text(value, name)
     return values
+
+
+def _validate_reactions(reactions, facts, beats):
+    if not isinstance(reactions, list):
+        raise ValueError("Expected a list of grounded reactions")
+    if not reactions:
+        return
+    move_groups, first_group = {}, {}
+    group = 0
+    for beat in beats:
+        if beat.get("split_before"):
+            group += 1
+        move_groups[beat["id"]] = (group, beat.get("facts", []))
+        for fact_id in beat.get("facts", []):
+            first_group.setdefault(fact_id, group)
+    definitions = {}
+    for row in reactions:
+        if (not isinstance(row, dict) or not REACTION_FIELDS <= row.keys()
+                or row.keys() - (REACTION_FIELDS | REACTION_CONTENT_FIELDS)):
+            raise ValueError("Unknown or missing grounded reaction fields")
+        move_id = _text(row["move_id"], "reaction move")
+        event_id = _text(row["event_fact_id"], "reaction event")
+        reaction_id = _text(row["reaction_id"], "reaction ID")
+        if move_id not in move_groups or event_id not in move_groups[move_id][1]:
+            raise ValueError("The reaction event must belong to its named move")
+        if _text(row["time"], "reaction time") not in ("experience", "recall", "unknown"):
+            raise ValueError("Unknown reaction time")
+        if not _texts(row["source_refs"], "reaction source references"):
+            raise ValueError("A reaction requires source references")
+        if reaction_id in facts:
+            if row.keys() & REACTION_CONTENT_FIELDS:
+                raise ValueError("A required reaction fact already supplies its meaning and scope")
+            if first_group[reaction_id] > move_groups[move_id][0]:
+                raise ValueError("A reaction would reveal a future required fact")
+        else:
+            _text(row.get("meaning"), "optional reaction meaning")
+            _texts(row.get("qualifiers", []), "reaction qualifiers")
+            if "standpoint" in row and _text(row["standpoint"], "reaction standpoint") not in STANDPOINTS:
+                raise ValueError("Unknown reaction standpoint")
+            if "knowledge_basis" in row and _text(row["knowledge_basis"], "reaction basis") not in KNOWLEDGE_BASES:
+                raise ValueError("Unknown reaction knowledge basis")
+        definition = {k: row[k] for k in REACTION_CONTENT_FIELDS | {"time"} if k in row}
+        if definitions.setdefault(reaction_id, definition) != definition:
+            raise ValueError("A revisited reaction changed its meaning or scope")
 
 
 def validate_plan(plan):
@@ -138,6 +184,7 @@ def validate_plan(plan):
         covered.update(ids)
     if set(facts) != covered:
         raise ValueError("Grounded facts must be assigned to speaking moves")
+    _validate_reactions(plan.get("reactions", []), facts, beats)
     for guess in provisional.values():
         repairs = [b for b in beats if b["move"] == "repair" and b.get("after") == guess]
         if not repairs or not any(
@@ -227,6 +274,9 @@ def from_surface(surface: dict[str, Any], episode_id: str):
         qualifiers = [str(row[x]) for x in ("original_epistemic", "execution_status", "certainty_text", "execution_text")
                       if row.get(x) not in (None, "")]
         fact = {"text": row["content"], "status": "qualified", "qualifiers": qualifiers}
+        for field in ("standpoint", "knowledge_basis"):
+            if field in row:
+                fact[field] = row[field]
         if key in facts and facts[key] != fact:
             raise ValueError("A revisited memory atom changed")
         facts[key] = fact
@@ -242,5 +292,7 @@ def from_surface(surface: dict[str, Any], episode_id: str):
         "facts": facts, "beats": beats, "provenance": payload["provenance"],
         "scene": {"context": payload.get("context"), "theme": payload.get("central_theme")},
     }
+    if "reactions" in payload:
+        plan["reactions"] = deepcopy(payload["reactions"])
     request_groups(plan)
     return plan
