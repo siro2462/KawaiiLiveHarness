@@ -1,12 +1,14 @@
-"""Arrange selected memories before unchanged speech for raw completion."""
+"""Place selected memories alongside unchanged speech for raw completion."""
 
 import json
 
 
-def with_memory(speech, mode, material=None):
+def with_memory(speech, mode, material=None, *, after=0):
     if not isinstance(speech, str) or not speech.strip():
         raise ValueError("A nonempty verbatim speech prefix is required")
-    if mode == "raw" and material is None:
+    if type(after) is not int or not 0 <= after < len(speech) or not speech[after:].strip():
+        raise ValueError("Memory must precede a nonempty speech suffix")
+    if mode == "raw" and material is None and after == 0:
         return speech
     if mode == "keywords" and isinstance(material, list) and material and all(
         isinstance(term, str) and term.strip() for term in material
@@ -18,4 +20,5 @@ def with_memory(speech, mode, material=None):
         body = material
     else:
         raise ValueError("Memory representation does not match the selected mode")
-    return f"【関連記憶】\n{body}\n\n【直前の発話】\n{speech}"
+    earlier = speech[:after] + "\n\n" if after else ""
+    return f"{earlier}【関連記憶】\n{body}\n\n【直前の発話】\n{speech[after:]}"

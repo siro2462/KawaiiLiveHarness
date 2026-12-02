@@ -20,3 +20,13 @@ class RawMemoryPrefixTest(unittest.TestCase):
         for mode, data in (("raw", "extra"), ("keywords", []), ("structured", ""), ("memo", " ")):
             with self.assertRaises(ValueError):
                 with_memory("prefix", mode, data)
+
+    def test_near_memory_keeps_both_verbatim_speech_ranges(self):
+        earlier, tail = "First sentence。", " Last words\n"
+        speech = earlier + tail
+        short = with_memory(tail, "memo", "A detail.")
+        self.assertEqual(with_memory(speech, "memo", "A detail.", after=len(earlier)),
+                         earlier + "\n\n" + short)
+        for offset in (-1, len(speech), True):
+            with self.assertRaises(ValueError):
+                with_memory(speech, "memo", "A detail.", after=offset)
