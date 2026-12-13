@@ -1,0 +1,135 @@
+{
+  "A": {
+    "calls": 30,
+    "elements": 79,
+    "steps": 79,
+    "overlap": 27,
+    "episodes": 14,
+    "topics": 5,
+    "attributes": 22,
+    "eos": 30,
+    "grades": {
+      "P": 41,
+      "F": 28,
+      "M": 10
+    },
+    "by_size": {
+      "1": {
+        "P": 7,
+        "F": 4,
+        "M": 1
+      },
+      "2": {
+        "F": 6,
+        "P": 8
+      },
+      "4": {
+        "P": 5,
+        "F": 6,
+        "M": 1
+      },
+      "8": {
+        "M": 2,
+        "P": 3,
+        "F": 3
+      },
+      "6": {
+        "F": 4,
+        "P": 4,
+        "M": 4
+      },
+      "3": {
+        "P": 7,
+        "F": 2
+      },
+      "7": {
+        "P": 5,
+        "F": 2
+      },
+      "5": {
+        "M": 2,
+        "F": 1,
+        "P": 2
+      }
+    },
+    "groups": {
+      "1": 12,
+      "2": 7,
+      "4": 3,
+      "8": 1,
+      "6": 2,
+      "3": 3,
+      "7": 1,
+      "5": 1
+    },
+    "openings": {
+      "だから": 13,
+      "あ": 4,
+      "え": 2
+    },
+    "seconds": 239.499,
+    "tokens": 1283,
+    "characters": 2283
+  },
+  "B": {
+    "calls": 22,
+    "elements": 79,
+    "steps": 79,
+    "overlap": 0,
+    "episodes": 14,
+    "topics": 7,
+    "attributes": 22,
+    "eos": 22,
+    "grades": {
+      "P": 45,
+      "F": 23,
+      "M": 11
+    },
+    "by_size": {
+      "5": {
+        "P": 12,
+        "F": 5,
+        "M": 8
+      },
+      "3": {
+        "F": 14,
+        "P": 21,
+        "M": 1
+      },
+      "2": {
+        "P": 1,
+        "F": 1
+      },
+      "4": {
+        "P": 11,
+        "M": 2,
+        "F": 3
+      }
+    },
+    "groups": {
+      "5": 5,
+      "3": 12,
+      "2": 1,
+      "4": 4
+    },
+    "openings": {
+      "だから": 9,
+      "あ": 4,
+      "え": 5
+    },
+    "seconds": 243.796,
+    "tokens": 1377,
+    "characters": 2378
+  },
+  "checks": {
+    "generations": 52,
+    "prompts": 52,
+    "source_rows": 138
+  },
+  "fiction_graph": {
+    "relations": 113,
+    "available_to_selector": 108,
+    "excluded_associative_links": 5,
+    "topic_segments": 11
+  }
+}
